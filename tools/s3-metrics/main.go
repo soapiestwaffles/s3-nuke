@@ -23,16 +23,29 @@ var (
 	version = "dev"
 	commit  = "none"
 	date    = "unknown"
+)
 
-	cli struct {
+type command struct {
+	newS3         func(...s3.ServiceOption) s3.Service
+	newCloudWatch func(...cloudwatch.ServiceOption) cloudwatch.Service
+	selectBucket  func([]s3.Bucket) (string, error)
+}
+
+func main() {
+	os.Exit(command{
+		newS3:         s3.NewService,
+		newCloudWatch: cloudwatch.NewService,
+		selectBucket:  tui.SelectBucketsPrompt,
+	}.run())
+}
+
+func (cmd command) run() int {
+	var cli struct {
 		Version     bool   `help:"display version information" optional:""`
 		AWSEndpoint string `help:"override AWS endpoint address" short:"e" optional:"" env:"AWS_ENDPOINT"`
 		Profile     string `help:"AWS profile to use for authentication" short:"p" optional:"" env:"AWS_PROFILE"`
 		Debug       bool   `help:"enable debugging output" optional:""`
 	}
-)
-
-func main() {
 	ctx := kong.Parse(&cli,
 		kong.Name("s3-metrics"),
 		kong.Description("s3-metrics tool: get bucket object metrics for a particular bucket"))
@@ -45,7 +58,7 @@ func main() {
 		fmt.Println("")
 		fmt.Println("Find new releases at", releaseURL)
 		fmt.Println("")
-		os.Exit(0)
+		return 0
 	}
 
 	if _, regionEnv := os.LookupEnv("AWS_REGION"); !regionEnv {
@@ -67,7 +80,7 @@ func main() {
 	}
 
 	// Set up S3 client
-	s3svc := s3.NewService(s3.WithAWSEndpoint(cli.AWSEndpoint), s3.WithProfile(cli.Profile))
+	s3svc := cmd.newS3(s3.WithAWSEndpoint(cli.AWSEndpoint), s3.WithProfile(cli.Profile))
 
 	// Get list of buckets
 	loadingSpinner := spinner.New(spinner.CharSets[13], 100*time.Millisecond)
@@ -76,53 +89,60 @@ func main() {
 	ctx.FatalIfErrorf(err)
 	loadingSpinner.Start()
 	buckets, err := s3svc.GetAllBuckets(context.TODO())
-	ctx.FatalIfErrorf(err)
 	loadingSpinner.Stop()
+	if err != nil {
+		// Let Kong resolve wrapped exit codes, but leave process termination to main.
+		var code int
+		ctx.Exit = func(status int) { code = status }
+		ctx.FatalIfErrorf(err)
+		return code
+	}
 
-	// Exit if there are no buckets to nuke
+	// Exit if there are no buckets
 	if len(buckets) == 0 {
 		fmt.Println("No buckets found! Exiting.")
-		os.Exit(0)
+		return 0
 	}
 
 	// User select bucket
 	fmt.Println("")
-	selectedBucket, err := tui.SelectBucketsPrompt(buckets)
+	selectedBucket, err := cmd.selectBucket(buckets)
 	if err != nil {
 		fmt.Println("Error selecting bucket! Exiting.")
-		os.Exit(1)
+		return 1
 	}
 	fmt.Println("")
 
 	bucketRegion, err := s3svc.GetBucketRegion(context.TODO(), selectedBucket)
 	if err != nil {
 		fmt.Println("Error detecting bucket region!", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Println("🌎 -> bucket located in", bucketRegion)
 	fmt.Println("")
 
-	cloudwatchSvc := cloudwatch.NewService(cloudwatch.WithAWSEndpoint(cli.AWSEndpoint), cloudwatch.WithRegion(bucketRegion), cloudwatch.WithProfile(cli.Profile))
+	cloudwatchSvc := cmd.newCloudWatch(cloudwatch.WithAWSEndpoint(cli.AWSEndpoint), cloudwatch.WithRegion(bucketRegion), cloudwatch.WithProfile(cli.Profile))
 
 	loadingSpinner.Suffix = " fetching bucket metrics..."
 	loadingSpinner.Start()
 	objectCountResults, err := cloudwatchSvc.GetS3ObjectCount(context.TODO(), selectedBucket, 720, 60)
 	if err != nil {
+		loadingSpinner.Stop()
 		fmt.Println("error:", err)
-		os.Exit(1)
+		return 1
 	}
 
 	byteCountResults, err := cloudwatchSvc.GetS3ByteCount(context.TODO(), selectedBucket, cloudwatch.StandardStorage, 720, 60)
+	loadingSpinner.Stop()
 	if err != nil {
 		fmt.Println("error:", err)
-		os.Exit(1)
+		return 1
 	}
-	loadingSpinner.Stop()
 
 	if len(objectCountResults.Values) == 0 || len(byteCountResults.Values) == 0 {
 		fmt.Println("")
 		fmt.Println("no cloudwatch metrics found for bucket!")
-		os.Exit(0)
+		return 0
 	}
 
 	objInBucket := objectCountResults.Values[0]
@@ -176,4 +196,5 @@ func main() {
 	fmt.Println("")
 	fmt.Println("Approx. objects currently in bucket:", humanize.Comma(int64(objInBucket)))
 	fmt.Printf("Metric last updated: %s at %s\n", humanize.Time(objLastUpdate.Local()), objLastUpdate.Local())
+	return 0
 }

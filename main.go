@@ -6,7 +6,6 @@ import (
 	"os"
 	"strings"
 	"sync"
-
 	"time"
 
 	"github.com/Avalanche-io/counter"
@@ -31,9 +30,35 @@ var (
 	version = "dev"
 	commit  = "none"
 	date    = "unknown"
-	// builtBy = "unknown"
+)
 
-	cli struct {
+type command struct {
+	newS3         func(endpoint, profile, region string) s3.Service
+	newCloudWatch func(endpoint, profile, region string) cloudwatch.Service
+	selectBucket  func([]s3.Bucket) (string, error)
+	matchPhrase   func() bool
+	confirm       func(*promptui.Prompt) (string, error)
+}
+
+func main() {
+	cmd := command{
+		newS3: func(endpoint, profile, region string) s3.Service {
+			return s3.NewService(s3.WithAWSEndpoint(endpoint), s3.WithProfile(profile), s3.WithRegion(region))
+		},
+		newCloudWatch: func(endpoint, profile, region string) cloudwatch.Service {
+			return cloudwatch.NewService(cloudwatch.WithAWSEndpoint(endpoint), cloudwatch.WithProfile(profile), cloudwatch.WithRegion(region))
+		},
+		selectBucket: tui.SelectBucketsPrompt,
+		matchPhrase:  tui.TypeMatchingPhrase,
+		confirm:      (*promptui.Prompt).Run,
+	}
+	if code := cmd.run(); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func (cmd command) run() int {
+	var cli struct {
 		Version     bool   `help:"display version information" optional:""`
 		AWSEndpoint string `help:"override AWS endpoint address" short:"e" optional:"" env:"AWS_ENDPOINT"`
 		Profile     string `help:"AWS profile to use for authentication" short:"p" optional:"" env:"AWS_PROFILE"`
@@ -41,9 +66,6 @@ var (
 		Debug       bool   `help:"enable debugging output (warning: this is very verbose)" optional:""`
 		Warn        bool   `help:"display warning messages" optional:""`
 	}
-)
-
-func main() {
 	kongCtx := kong.Parse(&cli,
 		kong.Name("s3-nuke"),
 		kong.Description("Quickly destroy all objects and versions in an AWS S3 bucket."))
@@ -63,7 +85,7 @@ func main() {
 		fmt.Println("version....:", version)
 		fmt.Println("commit.....:", commit)
 		fmt.Println("date.......:", date)
-		os.Exit(0)
+		return 0
 	}
 
 	if cli.AWSEndpoint != "" {
@@ -83,7 +105,7 @@ func main() {
 	}
 
 	// Set up S3 client
-	s3svc := s3.NewService(s3.WithAWSEndpoint(cli.AWSEndpoint), s3.WithProfile(cli.Profile))
+	s3svc := cmd.newS3(cli.AWSEndpoint, cli.Profile, "")
 
 	// Get list of buckets
 	loadingSpinner := spinner.New(spinner.CharSets[13], 100*time.Millisecond)
@@ -95,21 +117,26 @@ func main() {
 	}
 	log.Debug().Msg("s3: get all buckets")
 	buckets, err := s3svc.GetAllBuckets(ctx)
-	kongCtx.FatalIfErrorf(err)
 	loadingSpinner.Stop()
+	if err != nil {
+		var code int
+		kongCtx.Exit = func(status int) { code = status }
+		kongCtx.FatalIfErrorf(err)
+		return code
+	}
 
 	// Exit if there are no buckets to nuke
 	if len(buckets) == 0 {
 		fmt.Println("No buckets found! Exiting.")
-		os.Exit(0)
+		return 0
 	}
 
 	// User select bucket
 	fmt.Println("")
-	selectedBucket, err := tui.SelectBucketsPrompt(buckets)
+	selectedBucket, err := cmd.selectBucket(buckets)
 	if err != nil {
 		fmt.Println("Error selecting bucket! Exiting.")
-		os.Exit(1)
+		return 1
 	}
 	fmt.Println("")
 
@@ -123,13 +150,13 @@ func main() {
 	loadingSpinner.Stop()
 	if err != nil {
 		fmt.Println("Error detecting bucket region!", err)
-		os.Exit(1)
+		return 1
 	}
 	fmt.Println("🌎 bucket located in", bucketRegion)
 	fmt.Println("")
 
 	// create cloudwatch svc
-	cloudwatchSvc := cloudwatch.NewService(cloudwatch.WithAWSEndpoint(cli.AWSEndpoint), cloudwatch.WithRegion(bucketRegion), cloudwatch.WithProfile(cli.Profile))
+	cloudwatchSvc := cmd.newCloudWatch(cli.AWSEndpoint, cli.Profile, bucketRegion)
 
 	// Fetch bucket metrics
 	loadingSpinner.Suffix = " fetching bucket metrics..."
@@ -154,10 +181,10 @@ func main() {
 	fmt.Println("")
 
 	// Confirmation 1
-	if !tui.TypeMatchingPhrase() {
+	if !cmd.matchPhrase() {
 		fmt.Println("")
 		fmt.Println("Phrase did not match. Exiting!")
-		os.Exit(1)
+		return 1
 	}
 
 	// Confirmation 2
@@ -165,31 +192,32 @@ func main() {
 		Label:     fmt.Sprintf("[bucket: %s] Are you sure, this operation cannot be undone", selectedBucket),
 		IsConfirm: true,
 	}
-	result, err := prompt.Run()
+	result, err := cmd.confirm(&prompt)
 	if err != nil || strings.ToLower(result) != "y" {
 		fmt.Println("Command aborted!")
-		return
+		return 0
 	}
 
 	println("")
 
 	log.Debug().Str("bucket", selectedBucket).Int("concurrency", cli.Concurrency).Msg("starting nuke")
-	err = nuke(ctx, cli.AWSEndpoint, cli.Profile, selectedBucket, bucketRegion, cli.Concurrency)
+	err = cmd.nuke(ctx, cli.AWSEndpoint, cli.Profile, selectedBucket, bucketRegion, cli.Concurrency)
 	if err != nil {
 		fmt.Println("error:", err)
-		os.Exit(1)
+		return 1
 	}
-
+	return 0
 }
 
 // Delete operation w/progress bar
-func nuke(ctx context.Context, awsEndpoint, profile, bucket, bucketRegion string, concurrency int) error {
+func (cmd command) nuke(ctx context.Context, awsEndpoint, profile, bucket, bucketRegion string, concurrency int) error {
 	fmt.Println("")
 
 	c := counter.New()
 	bar := progressbar.Default(-1, "deleting objects...")
 	err := bar.RenderBlank()
 	if err != nil {
+		_ = bar.Close()
 		return err
 	}
 
@@ -231,7 +259,7 @@ func nuke(ctx context.Context, awsEndpoint, profile, bucket, bucketRegion string
 		defer close(s3DeleteQueue)
 
 		// Create new S3 service for queueing objects.
-		s3svc := s3.NewService(s3.WithAWSEndpoint(awsEndpoint), s3.WithRegion(bucketRegion), s3.WithProfile(profile))
+		s3svc := cmd.newS3(awsEndpoint, profile, bucketRegion)
 
 		c, err := workers.S3QueueObjectVersions(ctx, s3svc, bucket, s3DeleteQueue)
 		if err != nil {
@@ -246,7 +274,7 @@ func nuke(ctx context.Context, awsEndpoint, profile, bucket, bucketRegion string
 		g.Go(func() error {
 			// Create new S3 service for each worker. This is necessary to avoid a global rate limit bucket
 			// being shared between all service clients.
-			s3svc := s3.NewService(s3.WithAWSEndpoint(awsEndpoint), s3.WithRegion(bucketRegion), s3.WithProfile(profile))
+			s3svc := cmd.newS3(awsEndpoint, profile, bucketRegion)
 
 			deleteCount, err := workers.S3DeleteFromChannel(ctx, s3svc, bucket, s3DeleteQueue, deleteProgress, deleteFailures)
 			if err != nil {
@@ -258,14 +286,15 @@ func nuke(ctx context.Context, awsEndpoint, profile, bucket, bucketRegion string
 		})
 	}
 
-	if err := g.Wait(); err != nil {
-		fmt.Println("error:", err)
-		os.Exit(1)
-	}
+	err = g.Wait()
 
 	close(deleteProgress)
 	close(deleteFailures)
 	progressWG.Wait()
+	_ = bar.Close()
+	if err != nil {
+		return err
+	}
 
 	fmt.Println("")
 	fmt.Println("")
