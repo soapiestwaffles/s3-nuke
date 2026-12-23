@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"math/rand"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -30,145 +32,122 @@ type S3APIMockFail struct {
 	t       *testing.T
 }
 
-func Test_newS3Client(t *testing.T) {
-	type args struct {
-		region      string
-		awsEndpoint string
-		profile     string
+func setupAWS(t *testing.T) {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config")
+	if err := os.WriteFile(path, []byte("[default]\nregion = us-east-1\n[profile testing]\nregion = us-west-2\n"), 0600); err != nil {
+		t.Fatal(err)
 	}
-	tests := []struct {
-		name string
-		args args
-	}{
-		{
-			name: "no endpoint",
-			args: args{
-				region:      "us-west-2",
-				awsEndpoint: "",
-				profile:     "",
-			},
-		},
-		{
-			name: "with endpoint",
-			args: args{
-				region:      "us-east-1",
-				awsEndpoint: "http://test.com:1234",
-				profile:     "",
-			},
-		},
-		{
-			name: "empty region",
-			args: args{
-				region:      "",
-				awsEndpoint: "",
-				profile:     "",
-			},
-		},
-		{
-			name: "with invalid profile (expected to fail)",
-			args: args{
-				region:      "us-west-1",
-				awsEndpoint: "",
-				profile:     "test-profile",
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := newS3Client(tt.args.region, tt.args.awsEndpoint, tt.args.profile)
-			
-			// Special handling for tests with invalid profiles
-			if tt.args.profile != "" && err != nil {
-				t.Logf("newS3Client() returned error for invalid profile %s: %v (expected in test environment)", tt.args.profile, err)
-				return
-			}
-			
-			if err != nil {
-				t.Errorf("newS3Client() error = %v, wantErr = false", err)
-				return
-			}
-			
-			if got == nil {
-				t.Errorf("newS3Client() returned nil when it wasn't supposed to")
-				return
-			}
-			if tt.args.region == "" && got.Options().Region != "us-east-1" {
-				t.Errorf("newS3Client() returned client with region set to %s", got.Options().Region)
-			}
-			if got.Options().Region != tt.args.region && tt.args.region != "" {
-				t.Errorf("newS3Client() returned client with region set to %s", got.Options().Region)
-			}
-			if tt.args.awsEndpoint == "" {
-				if got.Options().BaseEndpoint != nil {
-					t.Errorf("newS3Client() returned client with endpoint set to %s", *got.Options().BaseEndpoint)
-				}
-			} else {
-				if got.Options().BaseEndpoint == nil {
-					t.Errorf("newS3Client() returned client with nil endpoint")
-				} else {
-					if *got.Options().BaseEndpoint != tt.args.awsEndpoint {
-						t.Errorf("newS3Client() returned client with endpoint set to %s", *got.Options().BaseEndpoint)
-					}
-				}
-			}
-		})
-	}
+	t.Setenv("AWS_CONFIG_FILE", path)
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", filepath.Join(dir, "credentials"))
+	t.Setenv("AWS_PROFILE", "default")
+	t.Setenv("AWS_REGION", "us-east-2")
+	t.Setenv("AWS_ENDPOINT_URL", "")
+	t.Setenv("AWS_ENDPOINT_URL_S3", "")
+	t.Setenv("AWS_CONTAINER_CREDENTIALS_FULL_URI", "")
+	t.Setenv("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "")
+	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
 }
 
 func TestNewService(t *testing.T) {
-	cfg, err := awsconfig.LoadDefaultConfig(context.TODO())
-	if err != nil {
-		t.Errorf("error creating aws sdk default config: %v", err)
+	setupAWS(t)
+	mock := &S3APIMock{t: t}
+	if svc := NewService(WithS3API(mock)).(*service); svc.client != mock {
+		t.Error("NewService replaced the injected client")
 	}
 
-	tests := []struct {
-		name        string
-		s3Client    S3API
-		region      string
-		awsEndpoint string
-	}{
-		{
-			name: "s3 API mock",
-			s3Client: S3APIMock{
-				options: s3.Options{},
-			},
-			region: "us-east-1",
-		},
-		{
-			name:     "aws s3 service",
-			s3Client: s3.NewFromConfig(cfg),
-			region:   "us-east-1",
-		},
-		{
-			name:     "nil test",
-			s3Client: nil,
-			region:   "us-east-1",
-		},
-		{
-			name:     "nil test empty region",
-			s3Client: nil,
-			region:   "",
-		},
-		{
-			name:        "aws s3 with endpoint",
-			s3Client:    s3.NewFromConfig(cfg, func(o *s3.Options) { o.BaseEndpoint = aws.String("http://test.com:1234") }),
-			region:      "us-west-2",
-			awsEndpoint: "http://test.com:1234",
-		},
+	svc := NewService().(*service)
+	if svc.initError != nil {
+		t.Fatal(svc.initError)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := NewService(WithS3API(tt.s3Client), WithRegion(tt.region))
-			if got == nil {
-				t.Errorf("NewS3Service() returned nil when it wasn't supposed to")
-			} else {
-				val := reflect.ValueOf(got).Elem()
+	opts := svc.client.(*s3.Client).Options()
+	if opts.Region != "us-east-2" || opts.BaseEndpoint != nil {
+		t.Errorf("expected AWS_REGION and no endpoint, got %q and %v", opts.Region, opts.BaseEndpoint)
+	}
 
-				if val.Type().Field(0).Name != "client" {
-					t.Errorf("NewS3Service() did not return s3Service struct containing field `client`")
-				}
-			}
-		})
+	const endpoint = "http://localhost:4566"
+	svc = NewService(WithProfile("testing"), WithRegion("us-west-1"), WithAWSEndpoint(endpoint)).(*service)
+	if svc.initError != nil {
+		t.Fatal(svc.initError)
+	}
+	opts = svc.client.(*s3.Client).Options()
+	if opts.Region != "us-west-1" || aws.ToString(opts.BaseEndpoint) != endpoint {
+		t.Errorf("unexpected region %q or endpoint %q", opts.Region, aws.ToString(opts.BaseEndpoint))
+	}
+}
+
+func TestMissingProfile(t *testing.T) {
+	setupAWS(t)
+	svc := NewService(WithProfile("missing")).(*service)
+	var missing awsconfig.SharedConfigProfileNotExistError
+	if !errors.As(svc.initError, &missing) || missing.Profile != "missing" {
+		t.Fatalf("expected missing profile error, got %v", svc.initError)
+	}
+
+	ctx := t.Context()
+	if buckets, err := svc.GetAllBuckets(ctx); buckets != nil || err != svc.initError {
+		t.Errorf("GetAllBuckets = %v, %v", buckets, err)
+	}
+	if err := svc.CreateBucketSimple(ctx, "bucket", "us-east-1", true); err != svc.initError {
+		t.Errorf("CreateBucketSimple = %v", err)
+	}
+	if tag, version, err := svc.PutObjectSimple(ctx, "bucket", "key", nil); tag != nil || version != nil || err != svc.initError {
+		t.Errorf("PutObjectSimple = %v, %v, %v", tag, version, err)
+	}
+	if region, err := svc.GetBucketRegion(ctx, "bucket"); region != "" || err != svc.initError {
+		t.Errorf("GetBucketRegion = %q, %v", region, err)
+	}
+	if keys, token, err := svc.ListObjects(ctx, "bucket", nil, nil); keys != nil || token != nil || err != svc.initError {
+		t.Errorf("ListObjects = %v, %v, %v", keys, token, err)
+	}
+	versions, key, id, err := svc.ListObjectVersions(ctx, "bucket", nil, nil, nil)
+	if versions != nil || key != nil || id != nil || err != svc.initError {
+		t.Errorf("ListObjectVersions = %v, %v, %v, %v", versions, key, id, err)
+	}
+	if deleted, err := svc.DeleteObjects(ctx, "bucket", nil); deleted != nil || err != svc.initError {
+		t.Errorf("DeleteObjects = %v, %v", deleted, err)
+	}
+}
+
+func TestNewS3ClientDefaultRegion(t *testing.T) {
+	setupAWS(t)
+	for _, endpoint := range []*string{nil, aws.String("http://localhost:4566")} {
+		client, err := newS3Client("", aws.ToString(endpoint), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts := client.Options()
+		if opts.Region != "us-east-1" || !reflect.DeepEqual(opts.BaseEndpoint, endpoint) {
+			t.Errorf("unexpected region %q or endpoint %q", opts.Region, aws.ToString(opts.BaseEndpoint))
+		}
+	}
+}
+
+type versioningFailure struct {
+	S3API
+	t       *testing.T
+	created string
+	err     error
+}
+
+func (m *versioningFailure) CreateBucket(_ context.Context, in *s3.CreateBucketInput, _ ...func(*s3.Options)) (*s3.CreateBucketOutput, error) {
+	m.created = aws.ToString(in.Bucket)
+	return &s3.CreateBucketOutput{}, nil
+}
+
+func (m *versioningFailure) PutBucketVersioning(_ context.Context, in *s3.PutBucketVersioningInput, _ ...func(*s3.Options)) (*s3.PutBucketVersioningOutput, error) {
+	if m.created != "bucket" || aws.ToString(in.Bucket) != m.created || in.VersioningConfiguration.Status != types.BucketVersioningStatusEnabled {
+		m.t.Error("expected versioning to be enabled on the newly created bucket")
+	}
+	return nil, m.err
+}
+
+func TestCreateBucketVersioningFailure(t *testing.T) {
+	want := errors.New("versioning denied")
+	svc := NewService(WithS3API(&versioningFailure{t: t, err: want}))
+	if err := svc.CreateBucketSimple(t.Context(), "bucket", "us-west-1", true); !errors.Is(err, want) {
+		t.Errorf("expected error enabling versioning after creation, got %v", err)
 	}
 }
 
@@ -1261,57 +1240,6 @@ func Test_service_CreateBucketSimple(t *testing.T) {
 			err := s.CreateBucketSimple(tt.args.ctx, tt.args.bucketName, tt.args.region, tt.args.versioned)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("service.CreateBucketSimple() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
-	}
-}
-
-// Test newS3Client function
-func Test_newS3Client_Coverage(t *testing.T) {
-	tests := []struct {
-		name        string
-		region      string
-		awsEndpoint string
-		profile     string
-		wantNil     bool
-	}{
-		{
-			name:        "empty region defaults to us-east-1",
-			region:      "",
-			awsEndpoint: "",
-			profile:     "",
-			wantNil:     false,
-		},
-		{
-			name:        "empty region with endpoint",
-			region:      "",
-			awsEndpoint: "http://localhost:4566",
-			profile:     "",
-			wantNil:     false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := newS3Client(tt.region, tt.awsEndpoint, tt.profile)
-			
-			// Check if we expect an error but didn't get one
-			if tt.wantNil && err == nil {
-				t.Errorf("newS3Client() expected error but got none")
-				return
-			}
-			
-			// Check if we didn't expect an error but got one  
-			if !tt.wantNil && err != nil {
-				t.Errorf("newS3Client() error = %v, wantErr = false", err)
-				return
-			}
-			
-			if (got == nil) != tt.wantNil {
-				t.Errorf("newS3Client() = %v, wantNil %v", got, tt.wantNil)
-			}
-			if got != nil {
-				t.Logf("newS3Client() created client successfully")
 			}
 		})
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -34,45 +35,65 @@ var cloudwatchTimestamps []time.Time = []time.Time{
 	now.Add(-time.Hour * 72),
 }
 
+func setupAWS(t *testing.T) {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config")
+	if err := os.WriteFile(path, []byte("[default]\nregion = us-east-1\n[profile testing]\nregion = us-west-2\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AWS_CONFIG_FILE", path)
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", filepath.Join(dir, "credentials"))
+	t.Setenv("AWS_PROFILE", "default")
+	t.Setenv("AWS_REGION", "us-east-2")
+	t.Setenv("AWS_ENDPOINT_URL", "")
+	t.Setenv("AWS_ENDPOINT_URL_CLOUDWATCH", "")
+	t.Setenv("AWS_CONTAINER_CREDENTIALS_FULL_URI", "")
+	t.Setenv("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "")
+	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
+}
+
 func TestNewService(t *testing.T) {
-	cfg, err := awsconfig.LoadDefaultConfig(context.TODO())
-	if err != nil {
-		t.Errorf("error creating aws sdk default config: %v", err)
+	setupAWS(t)
+	mock := &CloudwatchAPIMock{t: t}
+	if svc := NewService(WithAPI(mock)).(*service); svc.client != mock {
+		t.Error("NewService replaced the injected client")
 	}
 
-	tests := []struct {
-		name   string
-		client CloudwatchAPI
-	}{
-		{
-			name: "cloudwatch API mock",
-			client: CloudwatchAPIMock{
-				options: cloudwatch.Options{},
-				t:       t,
-			},
-		},
-		{
-			name:   "aws cloudwatch service",
-			client: cloudwatch.NewFromConfig(cfg),
-		},
-		{
-			name:   "nil test",
-			client: nil,
-		},
+	svc := NewService().(*service)
+	if svc.initError != nil {
+		t.Fatal(svc.initError)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := NewService(WithAPI(tt.client))
-			if got == nil {
-				t.Errorf("cloudwatch.NewService() returned nil when it wasn't supposed to")
-			} else {
-				val := reflect.ValueOf(got).Elem()
+	opts := svc.client.(*cloudwatch.Client).Options()
+	if opts.Region != "us-east-2" || opts.BaseEndpoint != nil {
+		t.Errorf("expected AWS_REGION and no endpoint, got %q and %v", opts.Region, opts.BaseEndpoint)
+	}
 
-				if val.Type().Field(0).Name != "client" {
-					t.Errorf("cloudwatch.NewService() did not return service struct containing field `client`")
-				}
-			}
-		})
+	const endpoint = "http://localhost:4566"
+	svc = NewService(WithProfile("testing"), WithRegion("us-west-1"), WithAWSEndpoint(endpoint)).(*service)
+	if svc.initError != nil {
+		t.Fatal(svc.initError)
+	}
+	opts = svc.client.(*cloudwatch.Client).Options()
+	if opts.Region != "us-west-1" || aws.ToString(opts.BaseEndpoint) != endpoint {
+		t.Errorf("unexpected region %q or endpoint %q", opts.Region, aws.ToString(opts.BaseEndpoint))
+	}
+}
+
+func TestMissingProfile(t *testing.T) {
+	setupAWS(t)
+	svc := NewService(WithProfile("missing")).(*service)
+	var missing awsconfig.SharedConfigProfileNotExistError
+	if !errors.As(svc.initError, &missing) || missing.Profile != "missing" {
+		t.Fatalf("expected missing profile error, got %v", svc.initError)
+	}
+
+	ctx := t.Context()
+	if count, err := svc.GetS3ObjectCount(ctx, "bucket", 24, 60); count != nil || err != svc.initError {
+		t.Errorf("GetS3ObjectCount = %v, %v", count, err)
+	}
+	if size, err := svc.GetS3ByteCount(ctx, "bucket", StandardStorage, 24, 60); size != nil || err != svc.initError {
+		t.Errorf("GetS3ByteCount = %v, %v", size, err)
 	}
 }
 
@@ -336,53 +357,6 @@ func (s CloudwatchAPIMockFail) GetMetricData(ctx context.Context,
 	return nil, errors.New("simulated error case")
 }
 
-// Test NewService with different scenarios to improve coverage
-func TestNewService_Coverage(t *testing.T) {
-	// Set AWS_REGION environment variable for testing
-	originalRegion := os.Getenv("AWS_REGION")
-	defer func() {
-		if originalRegion != "" {
-			if err := os.Setenv("AWS_REGION", originalRegion); err != nil {
-				t.Errorf("Failed to restore AWS_REGION: %v", err)
-			}
-		} else {
-			if err := os.Unsetenv("AWS_REGION"); err != nil {
-				t.Errorf("Failed to unset AWS_REGION: %v", err)
-			}
-		}
-	}()
-
-	t.Run("with env region and no options", func(t *testing.T) {
-		if err := os.Setenv("AWS_REGION", "us-east-1"); err != nil {
-			t.Fatalf("Failed to set AWS_REGION: %v", err)
-		}
-		svc := NewService()
-		if svc == nil {
-			t.Errorf("NewService() returned nil")
-		}
-	})
-
-	t.Run("with custom region option", func(t *testing.T) {
-		if err := os.Unsetenv("AWS_REGION"); err != nil {
-			t.Fatalf("Failed to unset AWS_REGION: %v", err)
-		}
-		svc := NewService(WithRegion("us-west-1"))
-		if svc == nil {
-			t.Errorf("NewService() returned nil")
-		}
-	})
-
-	t.Run("with aws endpoint and region", func(t *testing.T) {
-		if err := os.Unsetenv("AWS_REGION"); err != nil {
-			t.Fatalf("Failed to unset AWS_REGION: %v", err)
-		}
-		svc := NewService(WithAWSEndpoint("http://localhost:4566"), WithRegion("us-east-1"))
-		if svc == nil {
-			t.Errorf("NewService() returned nil")
-		}
-	})
-}
-
 // Test pagination in GetS3ObjectCount
 func TestGetS3ObjectCount_Pagination(t *testing.T) {
 	mockWithPagination := CloudwatchAPIMockWithPagination{
@@ -408,7 +382,7 @@ func TestGetS3ObjectCount_Pagination(t *testing.T) {
 	}
 }
 
-// Test pagination in GetS3ByteCount  
+// Test pagination in GetS3ByteCount
 func TestGetS3ByteCount_Pagination(t *testing.T) {
 	mockWithPagination := CloudwatchAPIMockWithPagination{
 		options: cloudwatch.Options{},
@@ -445,13 +419,13 @@ func (s CloudwatchAPIMockWithPagination) GetMetricData(ctx context.Context,
 
 	var nextToken *string
 	var values []float64
-	
+
 	// Simulate pagination - first call has NextToken, second doesn't
 	if params.NextToken == nil {
 		nextToken = aws.String("page2")
 		values = []float64{10.0}
 	} else {
-		nextToken = nil  // No more pages
+		nextToken = nil // No more pages
 		values = []float64{20.0}
 	}
 

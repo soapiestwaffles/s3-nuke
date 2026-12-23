@@ -11,6 +11,12 @@ import (
 	"github.com/soapiestwaffles/s3-nuke/pkg/aws/s3"
 )
 
+var (
+	runSelect      = (*promptui.Select).Run
+	runPrompt      = (*promptui.Prompt).Run
+	generatePhrase = generators.GeneratePhrase
+)
+
 // SelectBucketsPrompt will create the UI select element for the user to select a bucket from a list
 func SelectBucketsPrompt(buckets []s3.Bucket) (string, error) {
 	// This is a nasty hack just to dereference the `Name` field.
@@ -54,7 +60,7 @@ func SelectBucketsPrompt(buckets []s3.Bucket) (string, error) {
 		Stdout:    &bellSkipper{},
 	}
 
-	i, _, err := prompt.Run()
+	i, _, err := runSelect(&prompt)
 	if err != nil {
 		return "", nil
 	}
@@ -64,14 +70,14 @@ func SelectBucketsPrompt(buckets []s3.Bucket) (string, error) {
 
 // TypeMatchingPhrase presents the user with a randomized "fakelish" phrase which they have to retype to continue
 func TypeMatchingPhrase() bool {
-	phrase := generators.GeneratePhrase(4)
+	phrase := generatePhrase(4)
 
 	fmt.Println("Please enter the following phrase to continue:", phrase)
 	prompt := promptui.Prompt{
 		Label: "Enter phrase",
 	}
 
-	result, err := prompt.Run()
+	result, err := runPrompt(&prompt)
 	if err != nil {
 		return false
 	}
