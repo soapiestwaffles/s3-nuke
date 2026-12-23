@@ -1,11 +1,11 @@
 # BUILD =============================================================================================
-ARG GOLANG_VERSION=1.25
+ARG GOLANG_VERSION=1.27.5
 FROM golang:${GOLANG_VERSION}-alpine AS builder
 
 WORKDIR /build
 COPY . .
 
-RUN go get ./... \
+RUN go mod download \
     && CGO_ENABLED=0 go test ./... -v \
     && CGO_ENABLED=0 go build -a -installsuffix cgo -ldflags '-extldflags "-static"' -o s3-nuke .
 
