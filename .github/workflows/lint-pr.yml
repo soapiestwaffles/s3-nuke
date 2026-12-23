@@ -18,18 +18,15 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: set up golang
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
-          go-version: 1.23
+          go-version-file: go.mod
       - name: Build golangci-lint from source
         run: |
           git clone https://github.com/golangci/golangci-lint.git /tmp/golangci-lint
           cd /tmp/golangci-lint
-          # Use the Go 1.23 toolchain that was set up by actions/setup-go
-          export GOROOT=$(go env GOROOT)
-          export PATH=$(go env GOROOT)/bin:$PATH
           go build -o golangci-lint ./cmd/golangci-lint
           sudo mv golangci-lint /usr/local/bin/
       - name: Run golangci-lint
@@ -38,10 +35,10 @@ jobs:
     name: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: set up golang
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
-          go-version: 1.23
+          go-version-file: go.mod
       - name: golangci-test
         run: go test ./... -coverprofile=profile.cov -cover
