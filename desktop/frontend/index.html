@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>S3 Nuke</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="bucket" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="m3 5 2 14c1 4 13 4 14 0l2-14M4 9c2 9 14 9 16 0"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18"/></symbol>
+    <symbol id="warning" viewBox="0 0 24 24"><path d="M10 4q2-3.5 4 0l8 14q1 3-2 3H4q-3 0-2-3Z M12 9v5m0 3v.1"/></symbol>
+  </svg>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 9 14-7 14 7-14 7zM3 14l13 6.5L29 14l-1 5-12 6-12-6zM5 23l11 5.5L27 23l-1 4-10 5-10-5z"/></svg>
+      S3 Nuke
+    </div>
+    <span id="mode"></span>
+    <div class="spacer"></div>
+    <span id="workers"></span>
+    <span id="profile"></span>
+  </header>
+  <div class="workspace">
+    <aside>
+      <div class="aside-title">
+        <h2>Buckets</h2><span id="count"></span><div class="spacer"></div>
+        <button id="refresh" title="Refresh buckets" aria-label="Refresh buckets"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0a8.5 8.5 0 1 0 0 5"/></svg></button>
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="filter" type="search" placeholder="Find a bucket" aria-label="Filter buckets" autocomplete="off"><kbd>/</kbd>
+      </label>
+      <nav aria-label="Buckets"></nav>
+    </aside>
+    <main>
+      <div id="notice" role="status">Loading buckets…</div>
+      <article hidden>
+        <section class="hero">
+          <div class="eyebrow">S3 BUCKET</div>
+          <h1></h1>
+          <div class="metadata">
+            <svg><use href="#globe"/></svg><span id="region"></span>
+            <span id="created"></span>
+          </div>
+          <div id="endpoint"></div>
+        </section>
+        <section class="metric">
+          <div class="row"><h2>Object count</h2><span class="source">CloudWatch estimate</span></div>
+          <div id="estimate"></div>
+          <svg id="chart" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Object count history">
+            <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+              <stop stop-color="#52e8c4" stop-opacity=".28"/><stop offset="1" stop-color="#52e8c4" stop-opacity=".01"/>
+            </linearGradient></defs>
+            <path d="M0 16h600M0 48h600M0 80h600M0 112h600" stroke="#334047" stroke-dasharray="3 5"/>
+            <path id="area" fill="url(#fade)" stroke="none"/>
+            <path id="trend" stroke="#58e6c3" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+            <circle id="point" r="5" fill="#60f1cc" stroke="#17463b" stroke-width="3"/>
+          </svg>
+          <div class="row"><span id="samples"></span><span id="updated"></span></div>
+        </section>
+        <section class="danger">
+          <svg><use href="#warning"/></svg>
+          <div><h2>Empty bucket</h2><p>Permanently remove all versions and delete markers. The bucket stays in place.</p></div>
+          <button id="review" class="primary">Review deletion <span>→</span></button>
+        </section>
+      </article>
+    </main>
+  </div>
+  <dialog aria-labelledby="title">
+    <div class="eyebrow" id="step"></div>
+    <h2 id="title"></h2>
+    <strong id="target"></strong>
+    <p id="explanation"></p>
+    <label id="entry">Type the exact bucket name
+      <input id="typed" autocomplete="off" spellcheck="false" autocapitalize="none">
+    </label>
+    <label id="ack" hidden><input id="permanent" type="checkbox"> I understand this action is permanent.</label>
+    <div id="progress" role="status"></div>
+    <footer>
+      <button id="cancel">Cancel</button>
+      <button id="next" class="primary">Continue</button>
+    </footer>
+  </dialog>
+</body>
+</html>
