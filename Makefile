@@ -106,3 +106,10 @@ desktop: ## Build the native Wails app
 
 desktop-demo: desktop ## Open the desktop app with offline sample buckets
 	./bin/s3-nuke-desktop --demo
+
+.PHONY: desktop-macos
+desktop-macos: desktop ## Assemble and ad-hoc sign a local macOS application
+	mkdir -p "bin/S3 Nuke.app/Contents/MacOS"
+	cp desktop/Info.plist "bin/S3 Nuke.app/Contents/"
+	cp bin/s3-nuke-desktop "bin/S3 Nuke.app/Contents/MacOS/"
+	codesign --force --sign - "bin/S3 Nuke.app"

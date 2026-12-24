@@ -1,0 +1,20 @@
+name: Desktop
+on:
+  pull_request:
+    branches: [main, v2]
+    paths: [desktop/**, internal/**, pkg/**, go.mod, go.sum, Makefile, .github/workflows/desktop.yml]
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - run: node --check desktop/frontend/app.js
+      - run: go test -race ./... && go vet ./...
+        working-directory: desktop
+      - run: make desktop-macos
