@@ -65,7 +65,11 @@ func (m *model) View() tea.View {
 		profile = "Offline simulation"
 	}
 	head := " " + accent.Render("◢ S3 NUKE") + muted.Render("   /   Bucket cleanup")
-	meta := cut(profile, w-52) + muted.Render(fmt.Sprintf("  ·  %d workers  ", m.Workers)) + mode + " "
+	suffix := muted.Render(fmt.Sprintf("  ·  %d workers  ", m.Workers)) + mode + " "
+	if w < 86 {
+		head = " " + accent.Render("◢ S3 NUKE")
+	}
+	meta := cut(profile, w-lip.Width(head)-lip.Width(suffix)-2) + suffix
 	header := head + strings.Repeat(" ", max(0, w-lip.Width(head)-lip.Width(meta))) + meta
 	sub := ""
 	if m.Endpoint != "" {
@@ -149,7 +153,9 @@ func (m *model) details(w, h int) string {
 			if m.target.Estimate == nil {
 				rows = append(rows, bright.Render("Unavailable"))
 			} else {
-				rows = append(rows, bright.Render(humanize.Comma(*m.target.Estimate)), accent.Render(spark(m.target.History)), muted.Render("Updated "+humanize.Time(m.target.Updated)))
+				rows = append(rows, bright.Render(humanize.Comma(*m.target.Estimate)))
+				rows = append(rows, chart(m.target.History, min(6, h-17), width)...)
+				rows = append(rows, muted.Render("Updated "+humanize.Time(m.target.Updated)))
 			}
 			for len(rows) < h-5 {
 				rows = append(rows, "")
@@ -160,16 +166,24 @@ func (m *model) details(w, h int) string {
 	return panel(rows, w, h, false)
 }
 
-func spark(values []int64) string {
+func chart(values []int64, height, width int) []string {
 	if len(values) < 2 {
-		return ""
+		return nil
 	}
 	low, high := slices.Min(values), slices.Max(values)
-	var b strings.Builder
-	for _, value := range values {
-		b.WriteRune([]rune("▁▂▃▄▅▆▇█")[(value-low)*7/max(1, high-low)])
+	var rows []string
+	for row := height - 1; row >= 0; row-- {
+		var line strings.Builder
+		for _, value := range values {
+			level := 1 + (value-low)*int64(8*height-1)/max(1, high-low)
+			line.WriteRune([]rune(" ▁▂▃▄▅▆▇█")[min(8, max(0, level-int64(row*8)))])
+			if width >= len(values)*2 {
+				line.WriteByte(' ')
+			}
+		}
+		rows = append(rows, accent.Render(line.String()))
 	}
-	return b.String()
+	return rows
 }
 
 func tail(s string, width int) string {
