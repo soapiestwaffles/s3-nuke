@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
+	"github.com/soapiestwaffles/s3-nuke/internal/pkg/ui/fullscreen"
 	"github.com/soapiestwaffles/s3-nuke/internal/pkg/ui/tui"
 	"github.com/soapiestwaffles/s3-nuke/internal/pkg/workflow"
 	"github.com/soapiestwaffles/s3-nuke/pkg/aws/cloudwatch"
@@ -53,6 +54,7 @@ func main() {
 
 func (cmd command) run() int {
 	var cli struct {
+		TUI         bool   `name:"tui" help:"open the full-screen bucket browser"`
 		Demo        bool   `help:"rehearse offline with sample buckets and simulated deletes"`
 		Version     bool   `help:"display version information" optional:""`
 		AWSEndpoint string `help:"override AWS endpoint address" short:"e" optional:"" env:"AWS_ENDPOINT"`
@@ -78,7 +80,9 @@ func (cmd command) run() int {
 		}
 		return "\033[" + code + "m" + text + "\033[0m"
 	}
-	fmt.Println("\n" + style("1;38;5;80", "  ◢  S3 NUKE") + "    " + style("2", "/   Bucket cleanup") + "\n")
+	if !cli.TUI || cli.Version {
+		fmt.Println("\n" + style("1;38;5;80", "  ◢  S3 NUKE") + "    " + style("2", "/   Bucket cleanup") + "\n")
+	}
 
 	//  Show version information and exit
 	if cli.Version {
@@ -99,7 +103,18 @@ func (cmd command) run() int {
 		cmd.newS3 = func(_, _, r string) s3.Service { return demo.S3(r) }
 		cmd.newCloudWatch = func(_, _, r string) cloudwatch.Service { return demo.Metrics(r) }
 		cli.AWSEndpoint, cli.Profile = "", "offline"
-		fmt.Println(style("1;33", "  DEMO   Simulated deletions only · no AWS requests"))
+		if !cli.TUI {
+			fmt.Println(style("1;33", "  DEMO   Simulated deletions only · no AWS requests"))
+		}
+	}
+	if cli.TUI {
+		zerolog.SetGlobalLevel(zerolog.Disabled)
+		opts := fullscreen.Options{Client: cmd.client(cli.AWSEndpoint, cli.Profile), Profile: cli.Profile, Endpoint: cli.AWSEndpoint, Workers: cli.Concurrency, Demo: cli.Demo}
+		if err := fullscreen.Run(context.Background(), opts); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		return 0
 	}
 	if cli.AWSEndpoint != "" {
 		fmt.Println("Using AWS endpoint:", cli.AWSEndpoint)
