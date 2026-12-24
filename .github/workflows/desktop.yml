@@ -14,7 +14,8 @@ jobs:
         with:
           go-version-file: desktop/go.mod
           cache-dependency-path: desktop/go.sum
-      - run: node --check desktop/frontend/app.js
+      - run: node --test frontend.test.cjs
+        working-directory: desktop
       - run: go test -race ./... && go vet ./...
         working-directory: desktop
       - run: make desktop-macos
