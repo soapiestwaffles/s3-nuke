@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/manifoldco/promptui"
 	"github.com/soapiestwaffles/s3-nuke/internal/pkg/generators"
@@ -19,30 +18,22 @@ var (
 
 // SelectBucketsPrompt will create the UI select element for the user to select a bucket from a list
 func SelectBucketsPrompt(buckets []s3.Bucket) (string, error) {
-	// This is a nasty hack just to dereference the `Name` field.
-	// TODO investigate more to see if we can dereference right in the template OR find a different UI library
-	derefBucket := []struct {
-		Name         string
-		CreationDate *time.Time
-	}{}
-	for _, b := range buckets {
-		derefBucket = append(derefBucket, struct {
-			Name         string
-			CreationDate *time.Time
-		}{*b.Name, b.CreationDate})
+	type row struct{ Name, Created string }
+	derefBucket := make([]row, len(buckets))
+	for i, b := range buckets {
+		created := "—"
+		if b.CreationDate != nil {
+			created = b.CreationDate.Format("02 Jan 2006")
+		}
+		derefBucket[i] = row{*b.Name, created}
 	}
-
 	templates := &promptui.SelectTemplates{
-		Label:    "{{ \"---\" | faint }} {{ . | blue | bold }} {{ \"---\" | faint }}",
-		Active:   "\U0001FAA3  {{ .Name | cyan }}",
-		Inactive: "   {{ .Name | cyan }}",
-		Selected: "\U0001FAA3  {{ .Name | bold | green }}",
-		Details: `
------- S3 Bucket Info ------
-{{ "Name............:" | faint }} {{ .Name }}
-{{ "Creation Date...:" | faint }} {{ .CreationDate }}`,
+		Label:    `{{ . | faint }}`,
+		Active:   `  {{ "›" | cyan }}  {{ .Name | cyan | bold }}`,
+		Inactive: `     {{ .Name }}`,
+		Selected: `  {{ "✓" | cyan }}  {{ .Name | bold }}`,
+		Details:  `     {{ "Created" | faint }}  {{ .Created }}`,
 	}
-
 	searcher := func(input string, index int) bool {
 		bucket := derefBucket[index]
 		name := strings.ReplaceAll(strings.ToLower(bucket.Name), " ", "")
@@ -52,7 +43,7 @@ func SelectBucketsPrompt(buckets []s3.Bucket) (string, error) {
 	}
 
 	prompt := promptui.Select{
-		Label:     "Select a bucket to nuke:",
+		Label:     "Buckets",
 		Items:     derefBucket,
 		Templates: templates,
 		Size:      5,
@@ -72,7 +63,7 @@ func SelectBucketsPrompt(buckets []s3.Bucket) (string, error) {
 func TypeMatchingPhrase() bool {
 	phrase := generatePhrase(4)
 
-	fmt.Println("Please enter the following phrase to continue:", phrase)
+	fmt.Printf("  Type all four words to continue\n\n    %s\n\n", phrase)
 	prompt := promptui.Prompt{
 		Label: "Enter phrase",
 	}

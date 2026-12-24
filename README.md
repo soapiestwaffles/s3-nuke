@@ -29,6 +29,19 @@ with a little more interactivity. (Also, I was bored 😊)
 
 ## Installation/Usage
 
+### Try the CLI offline
+
+Run `go run . --demo` to walk through selection, review, the random phrase,
+final confirmation and progress with a fixed sample inventory. Demo mode
+never connects to AWS. Each run resets the sample data.
+
+Without `--demo`, the default interface uses your AWS credentials.
+Use the arrow keys to select a bucket or press `/` to search.
+CloudWatch counts are optional estimates. Deleting removes object versions
+and delete markers permanently, leaving the bucket in place. Ctrl+C during
+deletion stops outstanding work but cannot restore completed deletions.
+A partial deletion now exits with a nonzero status and reports the failures.
+
 ### Required AWS policy
 
 S3-Nuke requires S3 access to list {buckets, objects, versions}, delete {objects, versions}. Cloudwatch permissions are optional and used to retrieve extra information about the target bucket.
@@ -126,6 +139,7 @@ Quickly destroy all objects and versions in an AWS S3 bucket.
 
 Flags:
   -h, --help                   Show context-sensitive help.
+      --demo                   rehearse offline with sample buckets and simulated deletes
       --version                display version information
   -e, --aws-endpoint=STRING    override AWS endpoint address ($AWS_ENDPOINT)
   -p, --profile=STRING         AWS profile to use for authentication ($AWS_PROFILE)
