@@ -131,7 +131,7 @@ type fakeMetrics struct {
 }
 
 func (m fakeMetrics) GetS3ObjectCount(_ context.Context, bucket string, hours int, period int32) (*cloudwatch.S3ObjectCountResults, error) {
-	if bucket != bucketName || hours != 720 || period != 60 || m.results == nil {
+	if bucket != bucketName || hours != 720 || period != 86400 || m.results == nil {
 		return nil, errors.New("metrics unavailable")
 	}
 	return m.results, nil

@@ -69,3 +69,23 @@ func TestWorkerFailureReleasesFullQueue(t *testing.T) {
 		t.Fatal(err, ctx.Err())
 	}
 }
+
+func TestSampleTimes(t *testing.T) {
+	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	got := history([]time.Time{now, now.Add(-time.Hour), now.Add(-48 * time.Hour)}, []float64{12, 11, 0})
+	if len(got) != 2 || got[0].Value != 0 || got[1].Value != 12 || got[1].Time.Sub(got[0].Time) != 48*time.Hour {
+		t.Fatal(got)
+	}
+	if history([]time.Time{now}, nil) != nil {
+		t.Fatal("accepted unpaired samples")
+	}
+	c := Demo()
+	target, err := c.Inspect(t.Context(), c.S3(""), "atlas-build-artifacts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sizes, err := c.Storage(t.Context(), target)
+	if err != nil || len(sizes) != 30 || len(target.History) != 30 || sizes[29].Value <= *target.Estimate || !sizes[29].Time.Equal(target.Updated) {
+		t.Fatal(sizes, err)
+	}
+}
