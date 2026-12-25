@@ -46,3 +46,28 @@ func TestDesktopReview(t *testing.T) {
 		t.Fatal("stop or review reset failed", a.Status())
 	}
 }
+
+func TestStorageFollowsInspection(t *testing.T) {
+	a := newApp(Settings{Demo: true, Workers: 1})
+	a.ctx = t.Context()
+	defer a.shutdown()
+	if _, err := a.Buckets(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Inspect("infra-state"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Storage("atlas-edge-logs"); err == nil {
+		t.Fatal("loaded a different bucket")
+	}
+	series, err := a.Storage("infra-state")
+	if err != nil || len(series) != 30 || series[29].Value <= 248 {
+		t.Fatal(series, err)
+	}
+	if _, err := a.Inspect("exports-sandbox"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Storage("infra-state"); err == nil {
+		t.Fatal("loaded old bucket")
+	}
+}

@@ -82,3 +82,21 @@ test("a delayed inspection cannot change the reviewed bucket", async () => {
   field("#review").onclick();
   assert.equal(field("#target").textContent, "two");
 });
+
+test("UTC chart windows preserve gaps, zeroes and exact cursor positions", () => {
+  const {timeline, nearest, amount} = vm.runInNewContext(
+    fs.readFileSync("frontend/history.js","utf8") + "\n;({timeline, nearest, amount})");
+  const samples = [1,18,19,24].map((d,i) => ({Time:Date.UTC(2026,11,d),Value:i*1000}))
+    .map(s=>({...s,Time:new Date(s.Time).toISOString()}));
+  const week = timeline(samples,7);
+  assert.equal(week.points.length,3);
+  assert.equal(week.points[0].x,0);
+  assert.equal(week.points[1].gap,false);
+  assert.equal(week.points[2].gap,true);
+  assert.equal(nearest(week.points,.35),1);
+  assert.equal(nearest(week.points,1),2);
+  assert.equal(timeline(samples.slice(0,1),30).points[0].y,1);
+  assert.equal(timeline([],7),null);
+  assert.equal(amount(1024**3,true),"1 GiB");
+  assert.equal(amount(0,true),"0 B");
+});

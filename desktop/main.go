@@ -31,12 +31,13 @@ type App struct {
 	settings Settings
 	client   workflow.Client
 
-	mu       sync.Mutex
-	buckets  []s3.Bucket
-	target   workflow.Target
-	job      *workflow.Job
-	revision int
-	cancel   context.CancelFunc
+	mu         sync.Mutex
+	buckets    []s3.Bucket
+	target     workflow.Target
+	job        *workflow.Job
+	revision   int
+	cancel     context.CancelFunc
+	inspection context.Context
 }
 
 func main() {
@@ -122,6 +123,7 @@ func (a *App) begin(name string) (context.Context, int, error) {
 	}
 	ctx, cancel := context.WithCancel(a.ctx)
 	a.cancel = cancel
+	a.inspection = ctx
 	return ctx, a.revision, nil
 }
 
@@ -192,4 +194,22 @@ func (a *App) Stop() {
 	if a.job != nil {
 		a.job.Stop()
 	}
+}
+
+// Storage loads optional size data for the inspected bucket without changing
+// the deletion target. An old response must not follow a new selection.
+func (a *App) Storage(name string) ([]workflow.Sample, error) {
+	a.mu.Lock()
+	target, id, ctx := a.target, a.revision, a.inspection
+	a.mu.Unlock()
+	if name == "" || target.Name != name || ctx == nil {
+		return nil, errors.New("select a bucket before inspecting storage")
+	}
+	data, err := a.client.Storage(ctx, target)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if id != a.revision || a.target.Name != name {
+		return nil, context.Canceled
+	}
+	return data, err
 }
