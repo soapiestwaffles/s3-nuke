@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
+	"github.com/soapiestwaffles/s3-nuke/internal/pkg/assets"
 	"github.com/soapiestwaffles/s3-nuke/internal/pkg/ui/fullscreen"
 	"github.com/soapiestwaffles/s3-nuke/internal/pkg/ui/tui"
 	"github.com/soapiestwaffles/s3-nuke/internal/pkg/workflow"
@@ -81,7 +82,8 @@ func (cmd command) run() int {
 		return "\033[" + code + "m" + text + "\033[0m"
 	}
 	if !cli.TUI || cli.Version {
-		fmt.Println("\n" + style("1;38;5;80", "  ◢  S3 NUKE") + "    " + style("2", "/   Bucket cleanup") + "\n")
+		width, height, _ := term.GetSize(int(os.Stdout.Fd()))
+		fmt.Println(assets.Banner(width, height, style))
 	}
 
 	//  Show version information and exit
