@@ -99,3 +99,17 @@ help: ## Show this help.
 		if (/^[a-zA-Z_-]+:.*?##.*$$/) {printf "    ${YELLOW}%-20s${GREEN}%s${RESET}\n", $$1, $$2} \
 		else if (/^## .*$$/) {printf "  ${CYAN}%s${RESET}\n", substr($$1,4)} \
 		}' $(MAKEFILE_LIST)
+
+.PHONY: desktop desktop-demo
+desktop: ## Build the native Wails app
+	cd desktop && $(GOCMD) build -tags production -o ../bin/s3-nuke-desktop .
+
+desktop-demo: desktop ## Open the desktop app with offline sample buckets
+	./bin/s3-nuke-desktop --demo
+
+.PHONY: desktop-macos
+desktop-macos: desktop ## Assemble and ad-hoc sign a local macOS application
+	mkdir -p "bin/S3 Nuke.app/Contents/MacOS"
+	cp desktop/Info.plist "bin/S3 Nuke.app/Contents/"
+	cp bin/s3-nuke-desktop "bin/S3 Nuke.app/Contents/MacOS/"
+	codesign --force --sign - "bin/S3 Nuke.app"

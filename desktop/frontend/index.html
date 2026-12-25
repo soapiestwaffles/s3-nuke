@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>S3 Nuke</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="history.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="bucket" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="m3 5 2 14c1 4 13 4 14 0l2-14M4 9c2 9 14 9 16 0"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18"/></symbol>
+  </svg>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 9 14-7 14 7-14 7zM3 14l13 6.5L29 14l-1 5-12 6-12-6zM5 23l11 5.5L27 23l-1 4-10 5-10-5z"/></svg>
+      S3 NUKE
+    </div>
+    <span id="mode"></span>
+    <span id="profile"></span>
+    <span id="workers"></span>
+  </header>
+  <div class="workspace">
+    <aside>
+      <div class="aside-title">
+        <h2>Buckets <span id="count"></span></h2>
+        <button id="refresh" title="Refresh buckets" aria-label="Refresh buckets"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0a8.5 8.5 0 1 0 0 5"/></svg></button>
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="filter" type="search" placeholder="Filter" aria-label="Filter buckets" autocomplete="off"><kbd>[/]</kbd>
+      </label>
+      <nav aria-label="Buckets"></nav>
+    </aside>
+    <main>
+      <div id="notice" role="status">Loading buckets…</div>
+      <article hidden>
+        <section class="hero">
+          <h2>Target</h2>
+          <!-- Clip the original README header in its native 960 × 540 coordinates.
+               Keep the opening between the bucket and its wire handle transparent. -->
+          <svg class="bucket-art" viewBox="305 -24 340 478" aria-hidden="true">
+            <defs>
+              <clipPath id="bucket-silhouette">
+                <!-- Cloud and stem -->
+                <path d="M348 73 C327 35 346 15 371 25
+                  Q399 -1 438 5 Q475 -3 527 5 Q566 -3 600 35
+                  C621 22 631 47 617 70 Q627 85 619 103
+                  C636 128 622 164 596 154 Q584 151 577 157
+                  Q553 151 521 164 L527 207 H433 L436 175
+                  Q412 170 393 153 C363 149 316 128 322 102 Q327 82 348 73 Z"/>
+                <!-- Blocks, rim and pail -->
+                <path d="M357 215 Q357 206 372 201 L371 195 L382 194 L401 182
+                  L419 185 L429 181 L447 184 L461 175 L479 179 L499 175
+                  L517 170 L543 179 L554 171 L583 182 L580 198
+                  Q600 215 578 225 L554 402 C552 447 420 445 404 413
+                  L370 239 Q355 232 357 215 Z"/>
+                <path d="M362 232 C354 277 347 316 386 326 L384 317
+                  C353 311 357 279 367 233 Z"/>
+                <ellipse cx="365" cy="233" rx="5.5" ry="7"/>
+              </clipPath>
+            </defs>
+            <image href="header.jpg" width="960" height="540" clip-path="url(#bucket-silhouette)"/>
+          </svg>
+          <h1></h1>
+          <div class="metadata">
+            <svg><use href="#globe"/></svg><span id="region"></span>
+            <span id="created"></span>
+          </div>
+          <div id="endpoint"></div>
+        </section>
+        <section class="metric">
+          <h2>CloudWatch <span>· Daily estimates</span></h2>
+          <div class="toolbar">
+            <div role="group" aria-label="CloudWatch metric">
+              <button id="objects">Object count</button>
+              <button id="size">Storage size</button>
+            </div>
+            <div role="group" aria-label="History range">
+              <button id="week">7d</button>
+              <button id="month">30d</button>
+            </div>
+          </div>
+          <div id="chart-note" role="status"></div>
+          <div id="chart" hidden role="slider" tabindex="0" aria-valuemin="0" aria-describedby="hint">
+            <div id="plot" aria-hidden="true">
+              <div id="grid"></div>
+              <svg viewBox="0 0 1000 400" preserveAspectRatio="none">
+                <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+                  <stop stop-color="currentColor" stop-opacity=".21"/>
+                  <stop offset="1" stop-color="currentColor" stop-opacity=".015"/>
+                </linearGradient></defs>
+                <path id="area" fill="url(#fade)" stroke="none"/>
+                <path id="line" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <div id="guide">
+                <i id="pin"></i>
+                <div id="sample"><span id="observed"></span><strong id="reading"></strong></div>
+              </div>
+            </div>
+          </div>
+          <span id="hint" hidden>Use the left and right arrow keys to inspect samples.</span>
+        </section>
+        <section id="readings" hidden>
+          <h2 id="updated"></h2>
+          <div>Latest<strong id="estimate"></strong></div>
+          <div>Peak<strong id="peak"></strong></div>
+          <div>Low<strong id="low"></strong></div>
+          <div>Change<strong id="delta"></strong></div>
+        </section>
+        <section class="danger">
+          <div class="keys"><span><kbd>[M]</kbd> Metric</span><span><kbd>[T]</kbd> Range</span><span><kbd>[← →]</kbd> Inspect</span></div>
+          <button id="review" class="primary">Review deletion</button>
+        </section>
+      </article>
+    </main>
+  </div>
+  <dialog aria-labelledby="title">
+    <h2 id="title"></h2>
+    <div id="step"></div>
+    <strong id="target"></strong>
+    <p id="explanation"></p>
+    <label id="entry">Type the exact bucket name
+      <input id="typed" autocomplete="off" spellcheck="false" autocapitalize="none">
+    </label>
+    <label id="ack" hidden><input id="permanent" type="checkbox"> I understand this action is permanent.</label>
+    <div id="progress" role="status"></div>
+    <footer>
+      <button id="cancel">Cancel</button>
+      <button id="next" class="primary">Continue</button>
+    </footer>
+  </dialog>
+</body>
+</html>

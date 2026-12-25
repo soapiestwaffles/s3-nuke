@@ -42,6 +42,32 @@ and delete markers permanently, leaving the bucket in place. Ctrl+C during
 deletion stops outstanding work but cannot restore completed deletions.
 A partial deletion now exits with a nonzero status and reports the failures.
 
+### Desktop app
+
+Run `make desktop-demo` from the repository root to build the Wails app
+and open an offline rehearsal. Search with `/`, select a bucket and choose
+**Review deletion**. Type the exact name, continue, acknowledge the warning
+and confirm. Use **Stop** to cancel outstanding requests. A running job
+keeps the window open until it finishes or stops.
+
+Press M to switch between object count and storage size, and T to
+toggle the 7-day and 30-day ranges. Hover or use ←/→ to inspect a UTC
+sample. Gaps mean no reading was reported. Change compares the first
+and last samples in view. Selecting storage requests additional CloudWatch
+metrics and may incur charges.
+
+For live AWS access, build with `make desktop` and start
+`./bin/s3-nuke-desktop --profile my-profile`. The app also accepts
+`--aws-endpoint`, `--concurrency`, `AWS_PROFILE` and `AWS_ENDPOINT`.
+Launch settings apply for the life of the window.
+
+The desktop module embeds its frontend and needs no Node build step.
+On macOS, install the Xcode command-line tools. `make desktop-macos`
+creates a local ad-hoc signed `bin/S3 Nuke.app`. Opening the bundle normally
+uses the default AWS credential chain. To open it offline use
+`open -n "bin/S3 Nuke.app" --args --demo`.
+Run the desktop tests separately with `cd desktop && go test -race ./...`.
+
 ### Required AWS policy
 
 S3-Nuke requires S3 access to list {buckets, objects, versions}, delete {objects, versions}. Cloudwatch permissions are optional and used to retrieve extra information about the target bucket.
