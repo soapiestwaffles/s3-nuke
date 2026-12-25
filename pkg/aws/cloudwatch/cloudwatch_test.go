@@ -445,3 +445,36 @@ func (s CloudwatchAPIMockWithPagination) GetMetricData(ctx context.Context,
 
 	return output, nil
 }
+
+type storagePages struct{ t *testing.T }
+
+func (p storagePages) GetMetricData(_ context.Context, in *cloudwatch.GetMetricDataInput, _ ...func(*cloudwatch.Options)) (*cloudwatch.GetMetricDataOutput, error) {
+	classes := map[string]bool{}
+	for _, query := range in.MetricDataQueries {
+		metric := query.MetricStat.Metric
+		class := *metric.Dimensions[1].Value
+		if class == "AllStorageTypes" || classes[class] || *metric.MetricName != "BucketSizeBytes" || *query.MetricStat.Period != 86400 || *metric.Dimensions[0].Value != "test" {
+			p.t.Fatalf("unexpected query for %s", class)
+		}
+		classes[class] = true
+	}
+	if !classes["StandardStorage"] || !classes["GlacierStorage"] || !classes["IntelligentTieringFAStorage"] {
+		p.t.Fatal(classes)
+	}
+	if in.NextToken == nil {
+		return &cloudwatch.GetMetricDataOutput{NextToken: aws.String("more"), MetricDataResults: []types.MetricDataResult{
+			{Timestamps: []time.Time{now, now.Add(-72 * time.Hour)}, Values: []float64{20, 0}},
+		}}, nil
+	}
+	return &cloudwatch.GetMetricDataOutput{MetricDataResults: []types.MetricDataResult{
+		{Timestamps: []time.Time{now, now.Add(-24 * time.Hour)}, Values: []float64{3, 4}},
+	}}, nil
+}
+
+func TestStorageByObservationTime(t *testing.T) {
+	svc := NewService(WithAPI(storagePages{t}))
+	got, err := svc.GetS3ByteCount(t.Context(), "test", AllStorageTypes, 720, 86400)
+	if err != nil || !reflect.DeepEqual(got.Values, []float64{23, 4, 0}) || !got.Timestamps[2].Equal(now.Add(-72*time.Hour)) {
+		t.Fatal(got, err)
+	}
+}

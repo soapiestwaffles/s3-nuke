@@ -4,6 +4,7 @@ package workflow
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -35,7 +36,7 @@ type Target struct {
 	Region   string
 	Estimate *int64
 	Updated  time.Time
-	History  []int64 // oldest first
+	History  []Sample // oldest first
 }
 
 // Inspect requires the region, but CloudWatch is optional and may lag behind S3.
@@ -47,17 +48,57 @@ func (c Client) Inspect(ctx context.Context, svc s3.Service, name string) (Targe
 	target := Target{Name: name, Region: region}
 	metricsCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	data, err := c.Metrics(region).GetS3ObjectCount(metricsCtx, name, 720, 60)
+	data, err := c.Metrics(region).GetS3ObjectCount(metricsCtx, name, 720, 86400)
 	if err != nil || data == nil || len(data.Values) == 0 || len(data.Timestamps) == 0 {
 		log.Debug().Str("bucket", name).Msg("bucket metrics were not available")
 		return target, ctx.Err()
 	}
-	count := int64(data.Values[0])
-	target.Estimate, target.Updated = &count, data.Timestamps[0]
-	for i := min(len(data.Values), 30) - 1; i >= 0; i-- {
-		target.History = append(target.History, int64(data.Values[i]))
+	target.History = history(data.Timestamps, data.Values)
+	if len(target.History) > 0 {
+		latest := target.History[len(target.History)-1]
+		target.Estimate, target.Updated = &latest.Value, latest.Time
 	}
 	return target, ctx.Err()
+}
+
+// Sample retains the actual observation time so gaps are visible on both charts.
+type Sample struct {
+	Time  time.Time
+	Value int64
+}
+
+func history(times []time.Time, values []float64) []Sample {
+	if len(times) != len(values) {
+		return nil
+	}
+	points := make([]Sample, 0, min(len(times), 30))
+	// CloudWatch returns newest first. Use one observation per UTC day.
+	for i, t := range times {
+		if t.IsZero() || values[i] < 0 {
+			continue
+		}
+		day := t.UTC().Truncate(24 * time.Hour)
+		if len(points) > 0 && !day.Before(points[len(points)-1].Time.Truncate(24*time.Hour)) {
+			continue
+		}
+		points = append(points, Sample{Time: t.UTC(), Value: int64(values[i])})
+		if len(points) == 30 {
+			break
+		}
+	}
+	slices.Reverse(points)
+	return points
+}
+
+// Storage is requested only when the operator switches to the storage chart.
+func (c Client) Storage(ctx context.Context, target Target) ([]Sample, error) {
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	data, err := c.Metrics(target.Region).GetS3ByteCount(ctx, target.Name, cloudwatch.AllStorageTypes, 720, 86400)
+	if err != nil || data == nil {
+		return nil, err
+	}
+	return history(data.Timestamps, data.Values), nil
 }
 
 type Counts struct {
