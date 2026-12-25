@@ -39,6 +39,31 @@
       <div id="notice" role="status">Loading buckets…</div>
       <article hidden>
         <section class="hero">
+          <!-- Clip the original README header in its native 960 × 540 coordinates.
+               Keep the opening between the bucket and its wire handle transparent. -->
+          <svg class="bucket-art" viewBox="305 -24 340 478" aria-hidden="true">
+            <defs>
+              <clipPath id="bucket-silhouette">
+                <!-- Cloud and stem -->
+                <path d="M348 73 C327 35 346 15 371 25
+                  Q399 -1 438 5 Q475 -3 527 5 Q566 -3 600 35
+                  C621 22 631 47 617 70 Q627 85 619 103
+                  C636 128 622 164 596 154 Q584 151 577 157
+                  Q553 151 521 164 L527 207 H433 L436 175
+                  Q412 170 393 153 C363 149 316 128 322 102 Q327 82 348 73 Z"/>
+                <!-- Blocks, rim and pail -->
+                <path d="M357 215 Q357 206 372 201 L371 195 L382 194 L401 182
+                  L419 185 L429 181 L447 184 L461 175 L479 179 L499 175
+                  L517 170 L543 179 L554 171 L583 182 L580 198
+                  Q600 215 578 225 L554 402 C552 447 420 445 404 413
+                  L370 239 Q355 232 357 215 Z"/>
+                <path d="M362 232 C354 277 347 316 386 326 L384 317
+                  C353 311 357 279 367 233 Z"/>
+                <ellipse cx="365" cy="233" rx="5.5" ry="7"/>
+              </clipPath>
+            </defs>
+            <image href="header.jpg" width="960" height="540" clip-path="url(#bucket-silhouette)"/>
+          </svg>
           <div class="eyebrow">S3 BUCKET</div>
           <h1></h1>
           <div class="metadata">

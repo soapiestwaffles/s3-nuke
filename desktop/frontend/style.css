@@ -50,7 +50,21 @@ nav [aria-current=true] svg {color:var(--mint)}
 main {min-width:0;overflow:auto;padding:0 clamp(24px,3.5vw,58px) 32px}
 #notice {margin:50px auto;color:#c8d4dd;line-height:1.6;max-width:630px;overflow-wrap:anywhere;white-space:pre-wrap}
 article {max-width:1120px;margin:auto;display:grid;gap:22px;min-height:100%;grid-template-rows:auto 1fr auto}
-.hero {padding:48px 27% 24px 0;background:url(bucket.svg) right center/28% auto no-repeat;align-self:center}
+.hero {position:relative;padding:48px 27% 24px 0;align-self:center}
+.bucket-art {
+  position:absolute;
+  right:0;
+  top:55%;
+  transform:translateY(-50%);
+  width:26%;
+  height:100%;
+  max-height:210px;
+  fill:white;
+  stroke:none;
+  pointer-events:none;
+  filter:drop-shadow(0 5px 7px #0005);
+  background:radial-gradient(ellipse 50% 30% at 50% 30%,#ffb34238,transparent);
+}
 .eyebrow {font:600 11px var(--mono);letter-spacing:1.7px;color:var(--mint)}
 h1 {letter-spacing:-1.2px;font-size:clamp(24px,2.8vw,38px);font-weight:630;line-height:1.17;margin:12px 0 17px;overflow-wrap:anywhere}
 .metadata,#endpoint {color:#b2c1cc;font-size:13px;gap:8px;flex-wrap:wrap}
