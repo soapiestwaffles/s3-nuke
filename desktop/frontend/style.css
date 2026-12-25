@@ -13,7 +13,10 @@
 * {box-sizing:border-box}
 [hidden],.symbols {display:none!important}
 body,h1,h2,p {margin:0}
-body {height:100vh;display:flex;flex-direction:column}
+/* Keep the window stationary, including at the ends of trackpad gestures. */
+html,body {overflow:hidden;overscroll-behavior:none}
+body {position:fixed;inset:0;display:flex;flex-direction:column}
+nav,main,dialog {overflow:auto;overscroll-behavior:none}
 h2 {font-size:16px;letter-spacing:-.3px;font-weight:600}
 p {color:var(--muted);line-height:1.55;margin-top:5px}
 button,input {font:inherit;color:inherit;border:0;background:none}
@@ -41,13 +44,13 @@ aside {background:#12181e;border-right:1px solid var(--line);display:flex;flex-d
 .search:focus-within {border-color:var(--mint)}
 #filter {min-width:0;flex:1;padding:0;color:white;outline:none}
 #filter::placeholder {color:#8895a3}
-nav {overflow:auto;padding-bottom:12px}
+nav {padding-bottom:12px}
 nav button {width:100%;justify-content:flex-start;height:44px;padding:0 14px;gap:12px;color:#bfcbd4;font-size:14px;margin-bottom:2px}
 nav svg {color:#889ba8}
 nav span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav [aria-current=true] {background:#193b38;color:#82f1d7;font-weight:600}
 nav [aria-current=true] svg {color:var(--mint)}
-main {min-width:0;overflow:auto;padding:0 clamp(24px,3.5vw,58px) 32px}
+main {min-width:0;padding:0 clamp(24px,3.5vw,58px) 32px}
 #notice {margin:50px auto;color:#c8d4dd;line-height:1.6;max-width:630px;overflow-wrap:anywhere;white-space:pre-wrap}
 article {max-width:1120px;margin:auto;display:grid;gap:22px;min-height:100%;grid-template-rows:auto 1fr auto}
 .hero {position:relative;padding:48px 27% 24px 0;align-self:center}
@@ -78,7 +81,8 @@ h1 {letter-spacing:-1.2px;font-size:clamp(24px,2.8vw,38px);font-weight:630;line-
 .source {display:flex;align-items:center;gap:8px}
 .source:before {content:"";background:var(--mint);border-radius:50%;width:7px;height:7px}
 #estimate {font-size:38px;letter-spacing:-1.3px;font-weight:580;font-variant-numeric:tabular-nums}
-#chart {width:100%;height:0;flex:1;min-height:100px;max-height:280px}
+/* A wide SVG's intrinsic aspect ratio must not push the controls below the window. */
+#chart {width:100%;height:0;flex:1 1 0;contain:size;min-height:100px;max-height:280px}
 .danger {gap:16px;border-color:#493535;background:#211b1e}
 .danger svg {width:23px;height:23px;color:var(--coral);align-self:flex-start}
 .danger p {font-size:13px;color:#c4b7b8;max-width:385px}
