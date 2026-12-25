@@ -62,7 +62,7 @@ func TestVersion(t *testing.T) {
 	if version == "" || commit == "" || date == "" {
 		t.Errorf("incomplete build metadata: version=%q commit=%q date=%q", version, commit, date)
 	}
-	output("Find new releases at https://github.com/soapiestwaffles/s3-nuke/releases",
+	output("▄████▄", "▐━━▌", "Find new releases at https://github.com/soapiestwaffles/s3-nuke/releases",
 		"version....: "+version, "commit.....: "+commit, "date.......: "+date)
 	if got := os.Getenv("AWS_REGION"); got != "us-east-1" {
 		t.Errorf("default region = %q", got)
@@ -317,7 +317,7 @@ func TestDemoAndInvalidWorkersNeverUseAWS(t *testing.T) {
 			cmd := command{selectBucket: func([]s3.Bucket) (string, error) { return "infra-state", nil }, matchPhrase: func() bool { return true }, confirm: func(*promptui.Prompt) (string, error) { return "y", nil }}
 			code := cmd.run()
 			if arg == "--demo" {
-				output("DEMO", "Removed 248 objects")
+				output("▄████▄", "▐━━▌", "DEMO", "Removed 248 objects")
 				if code != 0 {
 					t.Fatal(code)
 				}
