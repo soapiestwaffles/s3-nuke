@@ -29,6 +29,22 @@ with a little more interactivity. (Also, I was bored 😊)
 
 ## Installation/Usage
 
+### Full-screen terminal
+
+Run `go run . --tui --demo` to rehearse offline. Omit `--demo` to work with
+AWS. The TUI accepts the same profile, endpoint and concurrency flags as the
+CLI and suppresses console logs while it owns the screen.
+
+Use ↑/↓ or j/k to browse, / to filter, Enter to apply, and r to refresh.
+Press Tab to switch between object count and storage size. Press t to
+toggle 7 or 30 days. Use ←/→ to read each observed day in UTC. Gaps
+mean no sample was reported. Change compares the first and last
+observations in view. Storage queries run only while that metric is
+selected and may incur additional CloudWatch charges.
+Enter opens review. Type the exact name, press Enter and confirm with y.
+Esc backs out or stops a running job. Press q to quit from the browser.
+Use a terminal at least 72 columns wide and 20 rows tall.
+
 ### Try the CLI offline
 
 Run `go run . --demo` to walk through selection, review, the random phrase,
@@ -139,6 +155,7 @@ Quickly destroy all objects and versions in an AWS S3 bucket.
 
 Flags:
   -h, --help                   Show context-sensitive help.
+      --tui                    open the full-screen bucket browser
       --demo                   rehearse offline with sample buckets and simulated deletes
       --version                display version information
   -e, --aws-endpoint=STRING    override AWS endpoint address ($AWS_ENDPOINT)
