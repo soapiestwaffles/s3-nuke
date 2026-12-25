@@ -41,26 +41,36 @@ type inspected struct {
 	target workflow.Target
 	err    error
 }
+type storageLoaded struct {
+	id     int
+	points []workflow.Sample
+	err    error
+}
 type tick time.Time
 
 type model struct {
 	Options
-	ctx              context.Context
-	width, height    int
-	stage            stage
-	loading          bool
-	buckets, visible []s3.Bucket
-	cursor           int
-	filter, typed    string
-	serial           int
-	cancel           context.CancelFunc
-	target           workflow.Target
-	problem          string
-	job              *workflow.Job
-	status           workflow.Status
-	started          time.Time
-	elapsed          time.Duration
-	stopping         bool
+	ctx                                        context.Context
+	width, height                              int
+	stage                                      stage
+	loading                                    bool
+	buckets, visible                           []s3.Bucket
+	cursor                                     int
+	filter, typed                              string
+	serial                                     int
+	cancel                                     context.CancelFunc
+	target                                     workflow.Target
+	storage                                    []workflow.Sample
+	storagePending, storageLoaded, showStorage bool
+	storageErr                                 error
+	offset                                     int // sample positions back from the newest reading
+	week                                       bool
+	problem                                    string
+	job                                        *workflow.Job
+	status                                     workflow.Status
+	started                                    time.Time
+	elapsed                                    time.Duration
+	stopping                                   bool
 }
 
 func Run(ctx context.Context, options Options) error {
@@ -100,6 +110,8 @@ func (m *model) inspect() tea.Cmd {
 	m.serial++
 	m.problem = ""
 	m.target = workflow.Target{}
+	m.storage, m.storageErr, m.offset = nil, nil, 0
+	m.storagePending, m.storageLoaded = false, false
 	if len(m.visible) == 0 {
 		return nil
 	}
@@ -116,6 +128,38 @@ func (m *model) inspect() tea.Cmd {
 		target, err := m.Client.Inspect(ctx, m.Client.S3(""), name)
 		return inspected{id, target, err}
 	}
+}
+
+func (m *model) loadStorage() tea.Cmd {
+	if !m.showStorage || m.storagePending || m.storageLoaded || m.target.Region == "" {
+		return nil
+	}
+	m.storagePending = true
+	id, target := m.serial, m.target
+	ctx, cancel := context.WithCancel(m.ctx)
+	if m.cancel != nil {
+		m.cancel()
+	}
+	m.cancel = cancel
+	return func() tea.Msg {
+		defer cancel()
+		data, err := m.Client.Storage(ctx, target)
+		return storageLoaded{id, data, err}
+	}
+}
+
+func (m *model) series() []workflow.Sample {
+	data := m.target.History
+	if m.showStorage {
+		data = m.storage
+	}
+	if m.week && len(data) > 0 {
+		start := data[len(data)-1].Time.Truncate(24*time.Hour).AddDate(0, 0, -6)
+		for len(data) > 0 && data[0].Time.Before(start) {
+			data = data[1:]
+		}
+	}
+	return data
 }
 
 func pulse() tea.Cmd {
@@ -143,6 +187,13 @@ func (m *model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			break
 		}
 		m.target = msg.target
+		return m, m.loadStorage()
+	case storageLoaded:
+		if msg.id != m.serial {
+			return m, nil
+		}
+		m.storagePending, m.storageLoaded = false, true
+		m.storage, m.storageErr = msg.points, msg.err
 	case tick:
 		if m.stage != running {
 			break
@@ -253,6 +304,17 @@ func (m *model) key(key, text string) tea.Cmd {
 		}
 		old := m.cursor
 		switch key {
+		case "tab", "m":
+			m.showStorage = !m.showStorage
+			m.offset = 0
+			return m.loadStorage()
+		case "t":
+			m.week = !m.week
+			m.offset = 0
+		case "left", "h":
+			m.offset = max(0, min(m.offset+1, len(m.series())-1))
+		case "right", "l":
+			m.offset = max(0, m.offset-1)
 		case "r":
 			if m.cancel != nil {
 				m.cancel()
