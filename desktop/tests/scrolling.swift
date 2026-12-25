@@ -9,7 +9,7 @@ let fixture = """
 window.go = { main: { App: {
     Settings: async () => ({ Demo: true, Workers: 5, Profile: "offline", Endpoint: "" }),
     Buckets: async () => Array.from({length: 90}, (_, i) => ({Name: "atlas-build-artifacts-" + i})),
-    Inspect: async Name => ({Name, Region: "us-west-2", Estimate: 32, History: [8, 16, 32],
+    Inspect: async Name => ({Name, Region: "us-west-2", Estimate: 32, History: [8, 16, 32].map((Value,i)=>({Time:new Date(Date.UTC(2025,11,30+i)).toISOString(),Value})),
                              Updated: "2026-01-01T00:00:00Z"})
 }}};
 """
@@ -22,6 +22,18 @@ let checks = """
     const top = el => el.getBoundingClientRect().top;
     const searchTop = top(find(".search"));
     assert(find("#chart").clientHeight > 0, "Missing chart");
+    const chart = find("#chart");
+    assert(chart.getAttribute("aria-valuenow") === "2", "Latest reading missing");
+    chart.dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowLeft", bubbles:true}));
+    assert(find("#reading").textContent === "16", "Cursor skipped a sample");
+    find("#week").click();
+    assert(find("#week").getAttribute("aria-pressed") === "true", "Range control failed");
+    assert(find("#peak").textContent === "32" && find("#delta").textContent === "+24", "Range summary failed");
+    const grid = find("#grid").getBoundingClientRect();
+    chart.dispatchEvent(new PointerEvent("pointermove", {clientX:grid.left}));
+    assert(find("#reading").textContent === "8", "Pointer did not snap to first sample");
+    assert(find("#sample").getBoundingClientRect().right <= grid.right, "Readout overflows plot");
+    assert(main.scrollWidth === main.clientWidth, "Content wider than pane");
     assert(main.scrollHeight === main.clientHeight, "Overview scrolls with ordinary content");
     for (const el of [document.documentElement, document.body, list, main, dialog]) {
         assert(getComputedStyle(el).overscrollBehaviorY === "none", el.tagName + " allows overscroll");

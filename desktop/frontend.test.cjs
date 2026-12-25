@@ -7,15 +7,15 @@ const vm = require("node:vm");
 const {setImmediate: settle} = require("node:timers/promises");
 
 const html = fs.readFileSync("frontend/index.html", "utf8");
-const script = fs.readFileSync("frontend/app.js", "utf8");
+const script = ["history", "app"].map(name => fs.readFileSync("frontend/"+name+".js", "utf8")).join("\n");
 
 function setup(api) {
   const fields = new Map();
   function field(selector) {
     if (selector.startsWith("#")) assert.ok(html.includes('id="' + selector.slice(1) + '"'), selector);
     if (!fields.has(selector)) fields.set(selector, {
-      children: [], value: "", classList: {toggle() {}},
-      focus() {}, toggleAttribute() {}, setAttribute() {},
+      children: [], style: {}, value: "", classList: {toggle() {}},
+      focus() {}, setAttribute(key, value) { this[key] = value; },
       replaceChildren() { this.children = []; },
       append(el) { this.children.push(el); },
       showModal() { this.open = true; }, close() { this.open = false; },
@@ -24,7 +24,7 @@ function setup(api) {
   }
   let load;
   const window = {go: {main: {App: api}}, addEventListener(_, handler) { load = handler; }};
-  const document = {querySelector: field, createElement: () => ({lastChild: {}, setAttribute() {}})};
+  const document = {querySelector: field, createElement: () => ({lastChild: {}, style: {}, setAttribute() {}})};
   vm.runInNewContext(script, {window, document});
   return {field, load};
 }
@@ -32,7 +32,7 @@ function setup(api) {
 const mock = {
   Settings: async () => ({Demo:true, Profile:"offline", Workers:5}),
   Buckets: async () => [{Name:"one"}, {Name:"two"}],
-  Inspect: async Name => ({Name, Region:"test", Estimate:0, History:[0,0]}),
+  Inspect: async Name => ({Name, Region:"test", Estimate:0, History:[{Time:"2026-01-01T00:00:00Z",Value:4},{Time:"2026-01-12T00:00:00Z",Value:0}]}),
 };
 
 test("require both confirmations, reject repeated continue and show partial results", async () => {
@@ -99,4 +99,41 @@ test("UTC chart windows preserve gaps, zeroes and exact cursor positions", () =>
   assert.equal(timeline([],7),null);
   assert.equal(amount(1024**3,true),"1 GiB");
   assert.equal(amount(0,true),"0 B");
+});
+
+test("storage loads on demand and stale readings cannot replace the next bucket", async () => {
+  let release, calls = 0;
+  const {field, load} = setup({...mock, Storage: async name => {
+    calls++;
+    if (name === "one") return new Promise(resolve => {release = resolve;});
+    return [{Time:"2026-01-12T00:00:00Z",Value:1048576}];
+  }});
+  await load();
+  await settle();
+  assert.equal(calls,0);
+  field("#size").onclick();
+  assert.equal(calls,1);
+  await field("nav").children[1].onclick();
+  release([]);
+  await settle();
+  assert.equal(field("#estimate").textContent,"1 MiB");
+  assert.equal(field("#chart").hidden,false);
+  await field("#objects").onclick();
+  assert.equal(field("#estimate").textContent,"0");
+  await field("#week").onclick();
+  assert.equal(field("#chart")["aria-valuemax"],0);
+  await field("#size").onclick();
+  assert.equal(calls,2);
+});
+
+test("missing storage data never masquerades as zero or hides object count", async () => {
+  const {field,load} = setup({...mock, Storage: async () => null});
+  await load();
+  await settle();
+  await field("#size").onclick();
+  assert.equal(field("#chart").hidden,true);
+  assert.equal(field("#readings").hidden,true);
+  await field("#objects").onclick();
+  assert.equal(field("#readings").hidden,false);
+  assert.equal(field("#chart")["aria-valuemax"],1);
 });

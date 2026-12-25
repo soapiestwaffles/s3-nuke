@@ -54,7 +54,7 @@ func main() {
 	app := newApp(settings)
 	err := wails.Run(&options.App{
 		Title: "S3 Nuke", Width: 1130, Height: 760, MinWidth: 850, MinHeight: 620,
-		BackgroundColour: options.NewRGB(14, 19, 24),
+		BackgroundColour: options.NewRGB(11, 17, 27),
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
 		OnBeforeClose:    func(context.Context) bool { return app.busy() },

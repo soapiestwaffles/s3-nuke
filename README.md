@@ -50,6 +50,12 @@ and open an offline rehearsal. Search with `/`, select a bucket and choose
 and confirm. Use **Stop** to cancel outstanding requests. A running job
 keeps the window open until it finishes or stops.
 
+Press M to switch between object count and storage size, and T to
+toggle the 7-day and 30-day ranges. Hover or use ←/→ to inspect a UTC
+sample. Gaps mean no reading was reported. Change compares the first
+and last samples in view. Selecting storage requests additional CloudWatch
+metrics and may incur charges.
+
 For live AWS access, build with `make desktop` and start
 `./bin/s3-nuke-desktop --profile my-profile`. The app also accepts
 `--aws-endpoint`, `--concurrency`, `AWS_PROFILE` and `AWS_ENDPOINT`.
