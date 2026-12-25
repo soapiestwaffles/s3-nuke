@@ -101,3 +101,14 @@ func (demoS3) ListObjectVersions(ctx context.Context, name string, key, _, _ *st
 func (demoS3) DeleteObjects(ctx context.Context, _ string, items []s3.ObjectIdentifier) ([]s3.ObjectIdentifier, error) {
 	return items, ctx.Err()
 }
+
+func (demoMetrics) GetS3ByteCount(_ context.Context, name string, _ cloudwatch.StorageType, _ int, _ int32) (*cloudwatch.S3ByteCountResults, error) {
+	data := &cloudwatch.S3ByteCountResults{}
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	size := int64(lookup(name).count) * 1423760
+	for i, percent := range []int64{100, 103, 97, 94, 87, 80, 79, 78, 80, 91, 91, 90, 93, 89, 78, 75, 74, 71, 73, 49, 46, 42, 41, 45, 33, 35, 30, 25, 21, 18} {
+		data.Values = append(data.Values, float64(size*percent/100))
+		data.Timestamps = append(data.Timestamps, today.AddDate(0, 0, -i))
+	}
+	return data, nil
+}
