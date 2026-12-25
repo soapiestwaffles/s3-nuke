@@ -16,6 +16,8 @@ jobs:
           cache-dependency-path: desktop/go.sum
       - run: node --test frontend.test.cjs
         working-directory: desktop
+      - run: swift tests/scrolling.swift
+        working-directory: desktop
       - run: go test -race ./... && go vet ./...
         working-directory: desktop
       - run: make desktop-macos
