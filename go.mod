@@ -3,7 +3,6 @@ module github.com/soapiestwaffles/s3-nuke
 go 1.27.5
 
 require (
-	github.com/Avalanche-io/counter v0.0.0-20180124180526-1336089e985a
 	github.com/alecthomas/kong v1.17.0
 	github.com/aws/aws-sdk-go-v2 v1.51.2
 	github.com/aws/aws-sdk-go-v2/config v1.34.3
@@ -19,8 +18,8 @@ require (
 	github.com/manifoldco/promptui v0.9.0
 	github.com/nwtgck/go-fakelish v0.1.3
 	github.com/rs/zerolog v1.35.1
-	github.com/schollz/progressbar/v3 v3.19.1
 	golang.org/x/sync v0.25.0
+	golang.org/x/term v0.49.0
 )
 
 require (
@@ -43,9 +42,6 @@ require (
 	github.com/gosuri/uilive v0.0.4 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/mitchellh/colorstring v0.0.0-20190213212951-d06e56a500db // indirect
-	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/ugorji/go/codec v1.3.2 // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	golang.org/x/term v0.49.0 // indirect
 )

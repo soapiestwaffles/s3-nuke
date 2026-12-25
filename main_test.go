@@ -62,7 +62,7 @@ func TestVersion(t *testing.T) {
 	if version == "" || commit == "" || date == "" {
 		t.Errorf("incomplete build metadata: version=%q commit=%q date=%q", version, commit, date)
 	}
-	output("Find new releases at https://github.com/soapiestwaffles/s3-nuke/releases",
+	output("▄████▄", "▐━━▌", "Find new releases at https://github.com/soapiestwaffles/s3-nuke/releases",
 		"version....: "+version, "commit.....: "+commit, "date.......: "+date)
 	if got := os.Getenv("AWS_REGION"); got != "us-east-1" {
 		t.Errorf("default region = %q", got)
@@ -131,7 +131,7 @@ type fakeMetrics struct {
 }
 
 func (m fakeMetrics) GetS3ObjectCount(_ context.Context, bucket string, hours int, period int32) (*cloudwatch.S3ObjectCountResults, error) {
-	if bucket != bucketName || hours != 720 || period != 60 || m.results == nil {
+	if bucket != bucketName || hours != 720 || period != 86400 || m.results == nil {
 		return nil, errors.New("metrics unavailable")
 	}
 	return m.results, nil
@@ -244,8 +244,8 @@ func TestCLIDelete(t *testing.T) {
 	}{
 		{name: "success", args: []string{"--debug", "--warn"}, level: zerolog.DebugLevel, workers: 5,
 			messages: []string{"bucket metrics were not available", "Nuke complete!"}, summary: "Removed 1 objects"},
-		{name: "partial", args: []string{"--warn", "--concurrency=2"}, level: zerolog.WarnLevel, workers: 2, partial: true,
-			messages: []string{"Bucket object count: 1,234", "some key/versions were not able to be deleted"}, summary: "Removed 1,001 objects"},
+		{name: "partial", args: []string{"--warn", "--concurrency=2"}, level: zerolog.WarnLevel, workers: 2, partial: true, code: 1,
+			messages: []string{"Bucket object count: 1,234", "some key/versions were not able to be deleted"}, summary: "Removed 1,001 objects\nerror: 1 versions could not be removed"},
 		{name: "list failure", level: zerolog.ErrorLevel, workers: 5, listErr: errors.New("cannot list"), code: 1, messages: []string{"error: cannot list"}},
 		{name: "worker failure", level: zerolog.ErrorLevel, workers: 5, deleteErr: errors.New("cannot delete"), code: 1, messages: []string{"error: cannot delete"}},
 	} {
@@ -307,5 +307,26 @@ func TestNukeStopsOnProgressOutputError(t *testing.T) {
 	cmd := command{}
 	if err := cmd.nuke(t.Context(), "", "", bucketName, "eu-west-1", 1); !errors.Is(err, os.ErrClosed) {
 		t.Fatalf("expected closed output error, got %v", err)
+	}
+}
+
+func TestDemoAndInvalidWorkersNeverUseAWS(t *testing.T) {
+	for _, arg := range []string{"--demo", "--concurrency=0", "--concurrency=-1"} {
+		t.Run(arg, func(t *testing.T) {
+			output := captureCLI(t, arg)
+			cmd := command{selectBucket: func([]s3.Bucket) (string, error) { return "infra-state", nil }, matchPhrase: func() bool { return true }, confirm: func(*promptui.Prompt) (string, error) { return "y", nil }}
+			code := cmd.run()
+			if arg == "--demo" {
+				output("▄████▄", "▐━━▌", "DEMO", "Removed 248 objects")
+				if code != 0 {
+					t.Fatal(code)
+				}
+			} else {
+				output("must be positive")
+				if code == 0 {
+					t.Fatal("accepted invalid worker count")
+				}
+			}
+		})
 	}
 }

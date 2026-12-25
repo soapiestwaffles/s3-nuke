@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -17,6 +18,11 @@ type StorageType string
 
 // Possible S3 storage types
 const (
+	// AllStorageTypes requests a sum of the reported BucketSizeBytes dimensions.
+	// CloudWatch supports AllStorageTypes directly only for NumberOfObjects.
+	AllStorageTypes                StorageType = "AllStorageTypes"
+	ExpressOneZoneStorage          StorageType = "ExpressOneZoneStorage"
+	GlacierIRSizeOverhead          StorageType = "GlacierIRSizeOverhead"
 	StandardStorage                StorageType = "StandardStorage"
 	IntelligentTieringFAStorage    StorageType = "IntelligentTieringFAStorage"
 	IntelligentTieringIAStorage    StorageType = "IntelligentTieringIAStorage"
@@ -216,63 +222,79 @@ func (s *service) GetS3ObjectCount(ctx context.Context, bucketName string, start
 	return returnValues, nil
 }
 
+// See https://docs.aws.amazon.com/AmazonS3/latest/userguide/metrics-dimensions.html
+var bucketStorageTypes = []StorageType{
+	StandardStorage, StandardIAStorage, StandardIASizeOverhead, StandardIAObjectOverhead,
+	OneZoneIAStorage, OneZoneIASizeOverhead, ReducedRedundancyStorage, ExpressOneZoneStorage,
+	IntelligentTieringFAStorage, IntelligentTieringIAStorage, IntelligentTieringAAStorage,
+	IntelligentTieringAIAStorage, IntelligentTieringDAAStorage,
+	GlacierInstantRetrievalStorage, GlacierIRSizeOverhead,
+	GlacierStorage, GlacierStagingStorage, GlacierObjectOverhead, GlacierS3ObjectOverhead,
+	DeepArchiveStorage, DeepArchiveObjectOverhead, DeepArchiveS3ObjectOverhead, DeepArchiveStagingStorage,
+}
+
 func (s *service) GetS3ByteCount(ctx context.Context, bucketName string, storageType StorageType, startTimeDiff int, period int32) (*S3ByteCountResults, error) {
 	if s.initError != nil {
 		return nil, s.initError
 	}
-	returnValues := &S3ByteCountResults{}
-
-	var nextToken *string
-	for {
-		result, err := s.client.GetMetricData(ctx, &cloudwatch.GetMetricDataInput{
-			EndTime:   aws.Time(time.Unix(time.Now().Unix(), 0)),
-			StartTime: aws.Time(time.Unix(time.Now().Add(time.Duration(-startTimeDiff)*time.Hour).Unix(), 0)),
-			NextToken: nextToken,
-			MetricDataQueries: []types.MetricDataQuery{
-				{
-					Id:    aws.String("m1"),
-					Label: aws.String("Number of bytes"),
-					// Period: aws.Int32(int32(period)),
-					MetricStat: &types.MetricStat{
-						Metric: &types.Metric{
-							Namespace:  aws.String("AWS/S3"),
-							MetricName: aws.String("BucketSizeBytes"),
-							Dimensions: []types.Dimension{
-								{
-									Name:  aws.String("BucketName"),
-									Value: aws.String(bucketName),
-								},
-								{
-									Name:  aws.String("StorageType"),
-									Value: aws.String(string(storageType)),
-								},
-							},
-						},
-						Period: aws.Int32(period),
-						Stat:   aws.String("Average"),
+	classes := []StorageType{storageType}
+	if storageType == AllStorageTypes {
+		classes = bucketStorageTypes
+	}
+	end := time.Now().UTC().Truncate(time.Second)
+	input := &cloudwatch.GetMetricDataInput{EndTime: &end, StartTime: aws.Time(end.Add(-time.Duration(startTimeDiff) * time.Hour))}
+	for i, class := range classes {
+		input.MetricDataQueries = append(input.MetricDataQueries, types.MetricDataQuery{
+			Id:    aws.String(fmt.Sprintf("m%d", i+1)),
+			Label: aws.String("Number of bytes"),
+			MetricStat: &types.MetricStat{
+				Metric: &types.Metric{
+					Namespace: aws.String("AWS/S3"), MetricName: aws.String("BucketSizeBytes"),
+					Dimensions: []types.Dimension{
+						{Name: aws.String("BucketName"), Value: aws.String(bucketName)},
+						{Name: aws.String("StorageType"), Value: aws.String(string(class))},
 					},
-				},
+				}, Period: aws.Int32(period), Stat: aws.String("Average"),
 			},
 		})
-
+	}
+	// Classes can have different reporting days and results can span pages.
+	// Sum by timestamp, leaving days with no observations absent.
+	totals := make(map[time.Time]float64)
+	out := &S3ByteCountResults{}
+	for {
+		result, err := s.client.GetMetricData(ctx, input)
 		if err != nil {
 			return nil, err
 		}
-
-		// Copy this set of results into our returnValues
 		for _, r := range result.MetricDataResults {
-			returnValues.Values = append(returnValues.Values, r.Values...)
-			returnValues.Timestamps = append(returnValues.Timestamps, r.Timestamps...)
+			if r.StatusCode == types.StatusCodeForbidden || r.StatusCode == types.StatusCodeInternalError || (r.StatusCode == types.StatusCodePartialData && result.NextToken == nil) || len(r.Values) != len(r.Timestamps) {
+				return nil, fmt.Errorf("incomplete BucketSizeBytes response for %s", bucketName)
+			}
+			if storageType != AllStorageTypes {
+				out.Timestamps = append(out.Timestamps, r.Timestamps...)
+				out.Values = append(out.Values, r.Values...)
+				continue
+			}
+			for i, t := range r.Timestamps {
+				totals[t.UTC()] += r.Values[i]
+			}
 		}
-
-		// Check if we have another set to load, if not, break the loop
 		if result.NextToken == nil {
 			break
 		}
-		nextToken = result.NextToken
+		input.NextToken = result.NextToken
 	}
-
-	return returnValues, nil
+	if storageType == AllStorageTypes {
+		for t := range totals {
+			out.Timestamps = append(out.Timestamps, t)
+		}
+		slices.SortFunc(out.Timestamps, func(a, b time.Time) int { return b.Compare(a) })
+		for _, t := range out.Timestamps {
+			out.Values = append(out.Values, totals[t])
+		}
+	}
+	return out, nil
 }
 
 // =====

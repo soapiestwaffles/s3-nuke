@@ -26,3 +26,9 @@ s3-metrics
 
 # VSCode Settings
 .vscode/
+
+# Local design decisions and review captures
+.impeccable/surfaces/
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/review/

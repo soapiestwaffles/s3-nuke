@@ -47,9 +47,10 @@ OUTER:
 // if `progress` channel is available, it will be sent counts of deleted items
 //
 // returns:
-//   `int` - total number of objects deleted during `input` channel lifetime
-//   `[]s3.ObjectIdentifier` - object list of items that were queued but didn't get deleted via s3svc.DeleteObjects
-//   `error` - non-nil if errors were encountered
+//
+//	`int` - total number of objects deleted during `input` channel lifetime
+//	`[]s3.ObjectIdentifier` - object list of items that were queued but didn't get deleted via s3svc.DeleteObjects
+//	`error` - non-nil if errors were encountered
 func S3DeleteFromChannel(ctx context.Context, s3svc s3.Service, bucket string, input <-chan s3.ObjectIdentifier, progress chan<- int, failures chan<- []s3.ObjectIdentifier) (int, error) {
 	deleteCounter := 0
 	objs := objectStack{}
@@ -58,6 +59,9 @@ func S3DeleteFromChannel(ctx context.Context, s3svc s3.Service, bucket string, i
 	// `[]s3.ObjectIdentifier`` - objects that were queued but didn't actually get deleted
 	// `error`` - error message if an unrecoverable error occured
 	flush := func() error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		queueCount := objs.Len()
 		deleteResult, err := s3svc.DeleteObjects(ctx, bucket, objs.Queue)
 		if err != nil {
@@ -79,7 +83,17 @@ func S3DeleteFromChannel(ctx context.Context, s3svc s3.Service, bucket string, i
 
 	}
 
-	for object := range input {
+	for {
+		var object s3.ObjectIdentifier
+		var ok bool
+		select {
+		case <-ctx.Done():
+			return deleteCounter, ctx.Err()
+		case object, ok = <-input:
+		}
+		if !ok {
+			break
+		}
 		objs.Push(object)
 
 		if objs.Len() == 1000 {
@@ -103,8 +117,9 @@ func S3DeleteFromChannel(ctx context.Context, s3svc s3.Service, bucket string, i
 // S3QueueObjectVersions loads s3 object versions and queues them into the `output` channel
 //
 // returns:
-//   `int` - total number of objects queued
-//   `error` - not-nil if errors were encountered while retrieving object version list
+//
+//	`int` - total number of objects queued
+//	`error` - not-nil if errors were encountered while retrieving object version list
 func S3QueueObjectVersions(ctx context.Context, s3svc s3.Service, bucket string, output chan<- s3.ObjectIdentifier) (int, error) {
 	var keyMarkerState, versionMarkerState *string
 	queueCounter := 0
@@ -115,8 +130,12 @@ func S3QueueObjectVersions(ctx context.Context, s3svc s3.Service, bucket string,
 			return queueCounter, err
 		}
 		for _, version := range objectVersions {
-			output <- version.ObjectIdentifier
-			queueCounter++
+			select {
+			case <-ctx.Done():
+				return queueCounter, ctx.Err()
+			case output <- version.ObjectIdentifier:
+				queueCounter++
+			}
 		}
 
 		if keyMarker == nil && versionMarker == nil {
