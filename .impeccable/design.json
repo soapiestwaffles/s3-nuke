@@ -1,0 +1,403 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T01:28:39Z",
+  "title": "S3 Nuke design system",
+  "extensions": {
+    "colorMeta": {
+      "base": {
+        "role": "neutral",
+        "displayName": "Base",
+        "canonical": "#0b111b",
+        "tonalRamp": [
+          "oklch(15% 0.0073 260.4)",
+          "oklch(26% 0.0126 260.4)",
+          "oklch(38% 0.0176 260.4)",
+          "oklch(49% 0.0213 260.4)",
+          "oklch(61% 0.0229 260.4)",
+          "oklch(72% 0.0201 260.4)",
+          "oklch(84% 0.0142 260.4)",
+          "oklch(95% 0.0048 260.4)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field",
+        "canonical": "#142335",
+        "tonalRamp": [
+          "oklch(15% 0.0128 253.7)",
+          "oklch(26% 0.0220 253.7)",
+          "oklch(38% 0.0308 253.7)",
+          "oklch(49% 0.0373 253.7)",
+          "oklch(61% 0.0401 253.7)",
+          "oklch(72% 0.0353 253.7)",
+          "oklch(84% 0.0248 253.7)",
+          "oklch(95% 0.0084 253.7)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#405977",
+        "tonalRamp": [
+          "oklch(15% 0.0185 253.5)",
+          "oklch(26% 0.0319 253.5)",
+          "oklch(38% 0.0446 253.5)",
+          "oklch(49% 0.0539 253.5)",
+          "oklch(61% 0.0579 253.5)",
+          "oklch(72% 0.0510 253.5)",
+          "oklch(84% 0.0359 253.5)",
+          "oklch(95% 0.0122 253.5)"
+        ]
+      },
+      "sub": {
+        "role": "neutral",
+        "displayName": "Sub",
+        "canonical": "#a8bfd8",
+        "tonalRamp": [
+          "oklch(15% 0.0140 250.6)",
+          "oklch(26% 0.0240 250.6)",
+          "oklch(38% 0.0336 250.6)",
+          "oklch(49% 0.0406 250.6)",
+          "oklch(61% 0.0436 250.6)",
+          "oklch(72% 0.0384 250.6)",
+          "oklch(84% 0.0270 250.6)",
+          "oklch(95% 0.0092 250.6)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#e0edff",
+        "tonalRamp": [
+          "oklch(15% 0.0090 256.5)",
+          "oklch(26% 0.0154 256.5)",
+          "oklch(38% 0.0216 256.5)",
+          "oklch(49% 0.0261 256.5)",
+          "oklch(61% 0.0281 256.5)",
+          "oklch(72% 0.0247 256.5)",
+          "oklch(84% 0.0174 256.5)",
+          "oklch(95% 0.0059 256.5)"
+        ]
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal",
+        "canonical": "#7cdfff",
+        "tonalRamp": [
+          "oklch(15% 0.0330 221.2)",
+          "oklch(26% 0.0567 221.2)",
+          "oklch(38% 0.0793 221.2)",
+          "oklch(49% 0.0958 221.2)",
+          "oklch(61% 0.1030 221.2)",
+          "oklch(72% 0.0907 221.2)",
+          "oklch(84% 0.0639 221.2)",
+          "oklch(95% 0.0216 221.2)"
+        ]
+      },
+      "selected": {
+        "role": "primary",
+        "displayName": "Selected",
+        "canonical": "#183c51",
+        "tonalRamp": [
+          "oklch(15% 0.0177 237.1)",
+          "oklch(26% 0.0304 237.1)",
+          "oklch(38% 0.0426 237.1)",
+          "oklch(49% 0.0514 237.1)",
+          "oklch(61% 0.0553 237.1)",
+          "oklch(72% 0.0487 237.1)",
+          "oklch(84% 0.0343 237.1)",
+          "oklch(95% 0.0116 237.1)"
+        ]
+      },
+      "pressed": {
+        "role": "primary",
+        "displayName": "Pressed",
+        "canonical": "#9de9ff",
+        "tonalRamp": [
+          "oklch(15% 0.0258 217.9)",
+          "oklch(26% 0.0443 217.9)",
+          "oklch(38% 0.0620 217.9)",
+          "oklch(49% 0.0749 217.9)",
+          "oklch(61% 0.0806 217.9)",
+          "oklch(72% 0.0709 217.9)",
+          "oklch(84% 0.0500 217.9)",
+          "oklch(95% 0.0169 217.9)"
+        ]
+      },
+      "inverse": {
+        "role": "primary",
+        "displayName": "Inverse",
+        "canonical": "#07131e",
+        "tonalRamp": [
+          "oklch(15% 0.0092 247.1)",
+          "oklch(26% 0.0159 247.1)",
+          "oklch(38% 0.0222 247.1)",
+          "oklch(49% 0.0268 247.1)",
+          "oklch(61% 0.0288 247.1)",
+          "oklch(72% 0.0254 247.1)",
+          "oklch(84% 0.0179 247.1)",
+          "oklch(95% 0.0061 247.1)"
+        ]
+      },
+      "probe": {
+        "role": "secondary",
+        "displayName": "Probe",
+        "canonical": "#ffbd66",
+        "tonalRamp": [
+          "oklch(15% 0.0412 72.1)",
+          "oklch(26% 0.0708 72.1)",
+          "oklch(38% 0.0991 72.1)",
+          "oklch(49% 0.1197 72.1)",
+          "oklch(61% 0.1287 72.1)",
+          "oklch(72% 0.1133 72.1)",
+          "oklch(84% 0.0798 72.1)",
+          "oklch(95% 0.0270 72.1)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Danger",
+        "canonical": "#ff9d9a",
+        "tonalRamp": [
+          "oklch(15% 0.0377 21.9)",
+          "oklch(26% 0.0647 21.9)",
+          "oklch(38% 0.0906 21.9)",
+          "oklch(49% 0.1095 21.9)",
+          "oklch(61% 0.1177 21.9)",
+          "oklch(72% 0.1036 21.9)",
+          "oklch(84% 0.0730 21.9)",
+          "oklch(95% 0.0247 21.9)"
+        ]
+      },
+      "danger-field": {
+        "role": "tertiary",
+        "displayName": "Danger Field",
+        "canonical": "#341d25",
+        "tonalRamp": [
+          "oklch(15% 0.0122 357.6)",
+          "oklch(26% 0.0209 357.6)",
+          "oklch(38% 0.0293 357.6)",
+          "oklch(49% 0.0354 357.6)",
+          "oklch(61% 0.0381 357.6)",
+          "oklch(72% 0.0335 357.6)",
+          "oklch(84% 0.0236 357.6)",
+          "oklch(95% 0.0080 357.6)"
+        ]
+      },
+      "terminal-rule": {
+        "role": "neutral",
+        "displayName": "Terminal Rule",
+        "canonical": "#415571",
+        "tonalRamp": [
+          "oklch(15% 0.0168 256.9)",
+          "oklch(26% 0.0289 256.9)",
+          "oklch(38% 0.0405 256.9)",
+          "oklch(49% 0.0489 256.9)",
+          "oklch(61% 0.0526 256.9)",
+          "oklch(72% 0.0463 256.9)",
+          "oklch(84% 0.0326 256.9)",
+          "oklch(95% 0.0110 256.9)"
+        ]
+      },
+      "terminal-sub": {
+        "role": "neutral",
+        "displayName": "Terminal Sub",
+        "canonical": "#a4b6ce",
+        "tonalRamp": [
+          "oklch(15% 0.0127 255.6)",
+          "oklch(26% 0.0219 255.6)",
+          "oklch(38% 0.0306 255.6)",
+          "oklch(49% 0.0370 255.6)",
+          "oklch(61% 0.0398 255.6)",
+          "oklch(72% 0.0350 255.6)",
+          "oklch(84% 0.0247 255.6)",
+          "oklch(95% 0.0084 255.6)"
+        ]
+      },
+      "terminal-ink": {
+        "role": "neutral",
+        "displayName": "Terminal Ink",
+        "canonical": "#d5e2f0",
+        "tonalRamp": [
+          "oklch(15% 0.0076 250.1)",
+          "oklch(26% 0.0131 250.1)",
+          "oklch(38% 0.0183 250.1)",
+          "oklch(49% 0.0221 250.1)",
+          "oklch(61% 0.0237 250.1)",
+          "oklch(72% 0.0209 250.1)",
+          "oklch(84% 0.0147 250.1)",
+          "oklch(95% 0.0050 250.1)"
+        ]
+      },
+      "terminal-bright": {
+        "role": "neutral",
+        "displayName": "Terminal Bright",
+        "canonical": "#edf5f8",
+        "tonalRamp": [
+          "oklch(15% 0.0030 222.1)",
+          "oklch(26% 0.0052 222.1)",
+          "oklch(38% 0.0073 222.1)",
+          "oklch(49% 0.0088 222.1)",
+          "oklch(61% 0.0094 222.1)",
+          "oklch(72% 0.0083 222.1)",
+          "oklch(84% 0.0058 222.1)",
+          "oklch(95% 0.0020 222.1)"
+        ]
+      },
+      "terminal-probe": {
+        "role": "secondary",
+        "displayName": "Terminal Probe",
+        "canonical": "#ffb95c",
+        "tonalRamp": [
+          "oklch(15% 0.0434 71.7)",
+          "oklch(26% 0.0746 71.7)",
+          "oklch(38% 0.1044 71.7)",
+          "oklch(49% 0.1261 71.7)",
+          "oklch(61% 0.1356 71.7)",
+          "oklch(72% 0.1193 71.7)",
+          "oklch(84% 0.0841 71.7)",
+          "oklch(95% 0.0285 71.7)"
+        ]
+      },
+      "terminal-alert": {
+        "role": "tertiary",
+        "displayName": "Terminal Alert",
+        "canonical": "#ff947b",
+        "tonalRamp": [
+          "oklch(15% 0.0430 34.1)",
+          "oklch(26% 0.0740 34.1)",
+          "oklch(38% 0.1036 34.1)",
+          "oklch(49% 0.1251 34.1)",
+          "oklch(61% 0.1345 34.1)",
+          "oklch(72% 0.1184 34.1)",
+          "oklch(84% 0.0834 34.1)",
+          "oklch(95% 0.0282 34.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "target": {
+        "displayName": "Target",
+        "purpose": "Selected bucket name."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "History summary values."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Controls, metadata and hints."
+      },
+      "frame": {
+        "displayName": "Frame",
+        "purpose": "Titles set into the upper frame rule."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog",
+        "value": "0 24px 70px #0008",
+        "purpose": "Separate review from the dimmed workspace."
+      }
+    ],
+    "motion": [
+      {
+        "name": "review",
+        "value": "160ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "Fade in from half opacity and 8px below when motion is allowed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-width",
+        "value": "960px"
+      },
+      {
+        "name": "compact-height",
+        "value": "680px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Current bucket",
+      "kind": "nav",
+      "refersTo": "bucket-current",
+      "description": "Selected row in the bucket list.",
+      "html": "<button class=\"ds-bucket-current\" aria-current=\"true\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"m3 5 2 14c1 4 13 4 14 0l2-14M4 9c2 9 14 9 16 0\"/></svg>archive-demo</button>",
+      "css": ".ds-bucket-current{font:400 clamp(15px,1.35vw,18px)/1.3 \"Share Tech Mono\",Menlo,monospace;font-variant-numeric:tabular-nums;border-radius:0;border:0;display:flex;align-items:center;gap:9px;cursor:pointer;white-space:nowrap;background:none;color:var(--sub,#a8bfd8);padding:7px 12px;width:100%;padding:clamp(8px,1.4vh,16px) 9px;letter-spacing:-.02em;background:var(--signal,#7cdfff);color:#07131e}.ds-bucket-current:enabled:hover{background:var(--signal,#7cdfff);color:#07131e}.ds-bucket-current:focus-visible{outline:2px solid var(--signal,#7cdfff);outline-offset:2px}.ds-bucket-current:enabled:active{transform:translateY(1px)}.ds-bucket-current:disabled{opacity:.55;cursor:default}"
+    },
+    {
+      "name": "Bucket filter",
+      "kind": "input",
+      "refersTo": "filter",
+      "description": "Search the list by name.",
+      "html": "<label class=\"ds-filter\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><circle cx=\"10\" cy=\"10\" r=\"7\"/><path d=\"m15 15 6 6\"/></svg><input class=\"ds-query\" type=\"search\" aria-label=\"Filter buckets\" placeholder=\"Filter\"><kbd class=\"ds-key\">[/]</kbd></label>",
+      "css": ".ds-filter{font:400 clamp(15px,1.35vw,18px)/1.3 \"Share Tech Mono\",Menlo,monospace;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;background:var(--base,#0b111b);color:var(--sub,#a8bfd8);padding:8px 40px 11px 6px;border-bottom:1px solid var(--rule,#405977)}.ds-query{font:inherit;min-width:0;flex:1;color:inherit;appearance:none;padding:0;background:none;border:0;border-radius:0;outline:none}.ds-query::placeholder{color:inherit;opacity:1}.ds-query:hover,.ds-query:active{cursor:text}.ds-filter:focus-within,.ds-filter:has(.ds-query:focus-visible){outline:2px solid var(--signal,#7cdfff);outline-offset:2px}.ds-key{font:inherit;color:var(--signal,#7cdfff)}"
+    },
+    {
+      "name": "Metric option",
+      "kind": "button",
+      "refersTo": "metric",
+      "description": "Switch to storage size.",
+      "html": "<button class=\"ds-metric\" aria-pressed=\"false\">Storage size</button>",
+      "css": ".ds-metric{font:400 clamp(15px,1.35vw,18px)/1.3 \"Share Tech Mono\",Menlo,monospace;font-variant-numeric:tabular-nums;border-radius:0;border:0;display:flex;align-items:center;gap:9px;cursor:pointer;white-space:nowrap;background:none;color:var(--sub,#a8bfd8);padding:7px 12px;}.ds-metric:enabled:hover{background:var(--field,#142335);color:var(--ink,#e0edff)}.ds-metric:focus-visible{outline:2px solid var(--signal,#7cdfff);outline-offset:2px}.ds-metric:enabled:active{transform:translateY(1px)}.ds-metric:disabled{opacity:.55;cursor:default}"
+    },
+    {
+      "name": "Active metric",
+      "kind": "button",
+      "refersTo": "metric-pressed",
+      "description": "Identify the metric in view.",
+      "html": "<button class=\"ds-metric-pressed\" aria-pressed=\"true\">Object count</button>",
+      "css": ".ds-metric-pressed{font:400 clamp(15px,1.35vw,18px)/1.3 \"Share Tech Mono\",Menlo,monospace;font-variant-numeric:tabular-nums;border-radius:0;border:0;display:flex;align-items:center;gap:9px;cursor:pointer;white-space:nowrap;background:none;color:var(--sub,#a8bfd8);padding:7px 12px;background:var(--selected,#183c51);color:#9de9ff}.ds-metric-pressed:enabled:hover{background:var(--selected,#183c51);color:#9de9ff}.ds-metric-pressed:focus-visible{outline:2px solid var(--signal,#7cdfff);outline-offset:2px}.ds-metric-pressed:enabled:active{transform:translateY(1px)}.ds-metric-pressed:disabled{opacity:.55;cursor:default}"
+    },
+    {
+      "name": "Sample reading",
+      "kind": "custom",
+      "refersTo": "observation",
+      "description": "Pair the observed day with its estimated value.",
+      "html": "<div class=\"ds-observation\">Dec 18, 2026 UTC<strong class=\"ds-value\">12,417</strong></div>",
+      "css": ".ds-observation{font:400 clamp(15px,1.35vw,18px)/1.3 \"Share Tech Mono\",Menlo,monospace;font-variant-numeric:tabular-nums;display:inline-block;pointer-events:none;background:#111c2b;color:var(--probe,#ffbd66);border:1px solid currentColor;padding:7px 12px;white-space:nowrap}.ds-value{display:block;font-size:1.32em;font-weight:400}"
+    },
+    {
+      "name": "Review deletion",
+      "kind": "button",
+      "refersTo": "review",
+      "description": "Open name verification.",
+      "html": "<button class=\"ds-review\">Review deletion</button>",
+      "css": ".ds-review{font:400 clamp(15px,1.35vw,18px)/1.3 \"Share Tech Mono\",Menlo,monospace;font-variant-numeric:tabular-nums;border-radius:0;border:0;display:flex;align-items:center;gap:9px;cursor:pointer;white-space:nowrap;background:none;color:var(--sub,#a8bfd8);padding:7px 12px;color:var(--danger,#ff9d9a);background:#341d25;border:1px solid #c4676c;padding:8px 15px}.ds-review:enabled:hover{color:var(--base,#0b111b);background:var(--danger,#ff9d9a)}.ds-review:focus-visible{outline:2px solid var(--signal,#7cdfff);outline-offset:2px}.ds-review:enabled:active{transform:translateY(1px)}.ds-review:disabled{opacity:.55;cursor:default}"
+    },
+    {
+      "name": "Cancel review",
+      "kind": "button",
+      "refersTo": "cancel",
+      "description": "Leave confirmation without starting deletion.",
+      "html": "<button class=\"ds-cancel\">Cancel</button>",
+      "css": ".ds-cancel{font:400 clamp(15px,1.35vw,18px)/1.3 \"Share Tech Mono\",Menlo,monospace;font-variant-numeric:tabular-nums;border-radius:0;border:0;display:flex;align-items:center;gap:9px;cursor:pointer;white-space:nowrap;background:none;color:var(--sub,#a8bfd8);padding:7px 12px;color:var(--ink,#e0edff);border:1px solid #68716e;padding:11px 16px}.ds-cancel:enabled:hover{background:var(--field,#142335);color:var(--ink,#e0edff)}.ds-cancel:focus-visible{outline:2px solid var(--signal,#7cdfff);outline-offset:2px}.ds-cancel:enabled:active{transform:translateY(1px)}.ds-cancel:disabled{opacity:.55;cursor:default}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Rack terminal",
+    "overview": "Keep the selected bucket and its history in one field of view. A narrow list sits beside square frames whose titles interrupt the top border. The largest text identifies the target. The chart gets the remaining space.\n\nUse the same arrangement in a terminal cell grid. Keep mode, AWS profile and worker count above the workspace. Leave deletion review below the readings, away from inspection controls.",
+    "keyCharacteristics": [
+      "A single selected bucket and a single daily trace.",
+      "Tall monospaced type for names, dates, values and keys.",
+      "A movable amber cursor paired with the observed date and value."
+    ],
+    "rules": [
+      {
+        "name": "Sample inspection",
+        "body": "Keep the latest estimate in place as the cursor moves. Show the selected sample's UTC date and value together.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do leave a gap for missing days and plot a measured zero on the baseline.",
+      "Do distinguish offline simulation from live AWS access in text."
+    ],
+    "donts": [
+      "Don't infer cleanup success from CloudWatch estimates. Use the operation result.",
+      "Don't turn the four desktop readings into a grid of dashboard cards."
+    ]
+  }
+}
